@@ -9,6 +9,8 @@ pub struct Preferences {
     pub engine: String,
     pub setup_done: bool,
     pub last_settings_tab: String,
+    pub density: String,
+    pub animations: bool,
 }
 
 impl Default for Preferences {
@@ -19,6 +21,8 @@ impl Default for Preferences {
             engine: "duckduckgo".into(),
             setup_done: false,
             last_settings_tab: "appearance".into(),
+            density: "comfortable".into(),
+            animations: true,
         }
     }
 }
