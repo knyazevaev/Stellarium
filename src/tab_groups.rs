@@ -21,6 +21,8 @@ pub fn load() -> Vec<TabGroup> {
         .unwrap_or_default();
     groups.truncate(20);
     for group in &mut groups {
+        let colors = ["#a78bfa", "#78a9ff", "#64c9ad", "#f0a36d", "#e58aaa", "#e5c76b"];
+        if !colors.contains(&group.color.as_str()) { group.color = colors[0].to_string(); }
         group.name = group.name.chars().filter(|c| !c.is_control()).take(32).collect();
         group.urls.retain(|url| (url.starts_with("https://") || url.starts_with("http://")) && url.len() <= 4096);
         group.urls.sort();
