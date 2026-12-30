@@ -50,6 +50,15 @@ fn raise_ui_above_pages(ui: &wry::WebView) {
     }
 }
 
+fn refresh_window_title(window: &tao::window::Window, titles: &[String], urls: &[String], active_tab: usize) {
+    let label = titles.get(active_tab)
+        .filter(|title| !title.trim().is_empty())
+        .or_else(|| urls.get(active_tab))
+        .map(String::as_str)
+        .unwrap_or("Новая вкладка");
+    window.set_title(&format!("{label} — STELARIUM"));
+}
+
 fn apply_layout(
     pages: &[wry::WebView],
     active_tab: usize,
@@ -247,6 +256,7 @@ fn main() {
                                 tab_titles.push(String::new());
                                 raise_ui_above_pages(&ui);
                                 active_tab = pages.len() - 1;
+                                refresh_window_title(&window, &tab_titles, &tab_urls, active_tab);
                                 let _ = session::save(&tab_urls, active_tab);
                                 apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
                                 let script = format!("window.__stelariumSetTabs({}, {}, {}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_ids).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_titles).unwrap_or_else(|_| "[]".into()));
@@ -260,7 +270,9 @@ fn main() {
                             if let Some(index) = command["index"].as_u64().map(|value| value as usize) {
                                 if index < pages.len() {
                                     active_tab = index;
+                                    refresh_window_title(&window, &tab_titles, &tab_urls, active_tab);
                                     let _ = session::save(&tab_urls, active_tab);
+                                    refresh_window_title(&window, &tab_titles, &tab_urls, active_tab);
                                     let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                                     apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
                                     let script = format!("window.__stelariumSetTabs({}, {}, {}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_ids).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_titles).unwrap_or_else(|_| "[]".into()));
@@ -313,6 +325,7 @@ fn main() {
                                 if let Some(index) = tab_ids.iter().position(|tab_id| *tab_id == id) {
                                     let safe_title: String = title.chars().filter(|c| !c.is_control()).take(120).collect();
                                     tab_titles[index] = safe_title.clone();
+                                    if index == active_tab { refresh_window_title(&window, &tab_titles, &tab_urls, active_tab); }
                                     let title_json = serde_json::to_string(&safe_title).unwrap_or_else(|_| "\"\"".into());
                                     let _ = ui.evaluate_script(&format!("window.__stelariumSetTabTitle({id}, {title_json});"));
                                 }
