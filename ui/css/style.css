@@ -198,3 +198,11 @@ button,.setting-section,.settings-nav,.data-item,.theme-choice,.engine-option{tr
 @keyframes section-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 @keyframes toast-enter{from{opacity:0;transform:translate(-50%,8px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.settings-screen.is-leaving{animation:settings-leave .15s ease-in both}
+@keyframes settings-leave{to{opacity:0;transform:translateY(5px) scale(.995)}}
+body[data-density="compact"] .tab{height:31px;gap:7px;padding-left:8px;padding-right:8px}
+body[data-density="compact"] .topbar{height:51px}
+body[data-density="compact"] #browser-chrome{height:126px}
+body[data-density="compact"] .toolbar{height:75px}
+body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off"] *:after{animation:none!important;transition:none!important}
