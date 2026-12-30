@@ -101,6 +101,14 @@ fn main() {
         let tab_id = tab_ids[tab_index];
         let page = WebViewBuilder::new()
             .with_bounds(bounds(0, 0, size.width, size.height))
+            .with_new_window_req_handler({
+                let popup_proxy = proxy.clone();
+                move |url, _features| {
+                    let message = serde_json::json!({"cmd":"new-tab","url":url}).to_string();
+                    let _ = popup_proxy.send_event(BrowserEvent::Command(message));
+                    wry::NewWindowResponse::Deny
+                }
+            })
             .with_download_started_handler({
                 let download_proxy = proxy.clone();
                 move |url, path| {
@@ -166,9 +174,21 @@ fn main() {
                         }
                         "new-tab" => {
                             if pages.len() < 30 {
+                            let new_url = command["url"].as_str()
+                                .filter(|url| url.starts_with("https://") || url.starts_with("http://") || *url == "about:blank")
+                                .unwrap_or("https://www.google.com")
+                                .to_string();
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                             if let Ok(new_page) = WebViewBuilder::new()
                                 .with_bounds(bounds(0, TOOLBAR_HEIGHT, current.width, current.height.saturating_sub(TOOLBAR_HEIGHT)))
+                                .with_new_window_req_handler({
+                                    let popup_proxy = proxy.clone();
+                                    move |url, _features| {
+                                        let message = serde_json::json!({"cmd":"new-tab","url":url}).to_string();
+                                        let _ = popup_proxy.send_event(BrowserEvent::Command(message));
+                                        wry::NewWindowResponse::Deny
+                                    }
+                                })
                                 .with_download_started_handler({
                                     let download_proxy = proxy.clone();
                                     move |url, path| {
@@ -201,11 +221,11 @@ fn main() {
                                         let _ = title_proxy.send_event(BrowserEvent::Command(message));
                                     }
                                 })
-                                .with_url("https://www.google.com")
+                                .with_url(&new_url)
                                 .build_as_child(&window)
                             {
                                 pages.push(new_page);
-                                tab_urls.push("https://www.google.com".into());
+                                tab_urls.push(new_url);
                                 tab_ids.push(next_tab_id);
                                 next_tab_id = next_tab_id.saturating_add(1);
                                 tab_titles.push(String::new());
