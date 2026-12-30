@@ -181,6 +181,10 @@ fn main() {
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                             if let Ok(new_page) = WebViewBuilder::new()
                                 .with_bounds(bounds(0, TOOLBAR_HEIGHT, current.width, current.height.saturating_sub(TOOLBAR_HEIGHT)))
+                                .with_navigation_handler(|url| {
+                                    url.starts_with("https://") || url.starts_with("http://") || url == "about:blank"
+                                })
+                                .with_autoplay(false)
                                 .with_new_window_req_handler({
                                     let popup_proxy = proxy.clone();
                                     move |url, _features| {
