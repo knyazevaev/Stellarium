@@ -497,6 +497,13 @@ fn main() {
                         "reload" => { let _ = pages[active_tab].reload(); }
                         "print" => { let _ = pages[active_tab].print(); }
                         "home" => { let previous_url = tab_urls[active_tab].clone(); pinned_tabs::rename_url(&previous_url, "https://duckduckgo.com"); tab_groups::rename_url(&previous_url, "https://duckduckgo.com"); let _ = pages[active_tab].load_url("https://duckduckgo.com"); tab_urls[active_tab] = "https://duckduckgo.com".into(); let _ = session::save(&tab_urls, active_tab); let _ = browser_data::record_visit("https://duckduckgo.com"); }
+                        "toggle-fullscreen" => {
+                            if window.fullscreen().is_some() {
+                                window.set_fullscreen(None);
+                            } else {
+                                window.set_fullscreen(Some(tao::window::Fullscreen::Borderless(None)));
+                            }
+                        }
                         "expand-ui" => {
                             expanded = true;
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
