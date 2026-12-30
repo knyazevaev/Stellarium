@@ -265,6 +265,8 @@ window.addEventListener("keydown", event => {
   else if (event.ctrlKey && /^[1-9]$/.test(key)) { event.preventDefault(); const index = key === "9" ? tabsModel.count - 1 : Number(key) - 1; if (index >= 0 && index < tabsModel.count) sendCommand({ cmd: "switch-tab", index }); }
   else if (event.ctrlKey && key === "l") { event.preventDefault(); $("#address").focus(); $("#address").select(); }
   else if (event.ctrlKey && key === "r") { event.preventDefault(); sendCommand({ cmd: "reload" }); }
+  else if (event.ctrlKey && key === "p") { event.preventDefault(); sendCommand({ cmd: "print" }); }
+  else if (event.ctrlKey && key === "j") { event.preventDefault(); openSettings("downloads"); sendCommand({ cmd: "load-downloads" }); }
   else if (event.ctrlKey && key === "h") { event.preventDefault(); openSettings("history"); }
   else if (event.ctrlKey && key === "f") { event.preventDefault(); openFind(); }
   else if (event.ctrlKey && event.shiftKey && key === "a") { event.preventDefault(); openTabSearch(); }
