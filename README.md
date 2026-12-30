@@ -66,3 +66,7 @@ GitHub Actions builds `Stelarium.exe` for Windows and uploads it as an artifact.
 The current branch is an actively developed browser foundation, not yet a feature-complete replacement for Axiom. Session restore, history, bookmarks, downloads management, site permissions, sleeping tabs, workspaces, extension support and encrypted password storage still need separate implementation and tests.
 
 Chrome Web Store extension compatibility is not provided automatically by WebView2. It needs a dedicated extension architecture and must not be presented as working until verified.
+
+## Axiom port security boundary
+
+The staged Axiom migration and excluded network/diagnostic components are documented in [PORTING_SECURITY.md](PORTING_SECURITY.md). This is a review boundary, not a claim that the full port is complete.
