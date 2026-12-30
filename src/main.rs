@@ -433,6 +433,7 @@ fn main() {
                         "back" => { let _ = pages[active_tab].evaluate_script("history.back();"); }
                         "forward" => { let _ = pages[active_tab].evaluate_script("history.forward();"); }
                         "reload" => { let _ = pages[active_tab].reload(); }
+                        "print" => { let _ = pages[active_tab].print(); }
                         "home" => { let _ = pages[active_tab].load_url("https://www.google.com"); tab_urls[active_tab] = "https://www.google.com".into(); let _ = session::save(&tab_urls, active_tab); let _ = browser_data::record_visit("https://www.google.com"); }
                         "expand-ui" => {
                             expanded = true;
