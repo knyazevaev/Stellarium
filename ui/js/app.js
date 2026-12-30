@@ -260,6 +260,8 @@ window.addEventListener("keydown", event => {
   if (event.key === "Escape" && !$("#tab-search-panel").hidden) { closeTabSearch(); return; }
   if (event.ctrlKey && key === "t") { event.preventDefault(); sendCommand({ cmd: "new-tab" }); }
   else if (event.ctrlKey && key === "w") { event.preventDefault(); sendCommand({ cmd: "close-tab" }); }
+  else if (event.ctrlKey && key === "tab") { event.preventDefault(); const direction = event.shiftKey ? -1 : 1; sendCommand({ cmd: "switch-tab", index: (tabsModel.active + direction + tabsModel.count) % tabsModel.count }); }
+  else if (event.ctrlKey && /^[1-9]$/.test(key)) { event.preventDefault(); const index = key === "9" ? tabsModel.count - 1 : Number(key) - 1; if (index >= 0 && index < tabsModel.count) sendCommand({ cmd: "switch-tab", index }); }
   else if (event.ctrlKey && key === "l") { event.preventDefault(); $("#address").focus(); $("#address").select(); }
   else if (event.ctrlKey && key === "r") { event.preventDefault(); sendCommand({ cmd: "reload" }); }
   else if (event.ctrlKey && key === "h") { event.preventDefault(); openSettings("history"); }
