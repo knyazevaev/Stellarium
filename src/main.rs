@@ -123,8 +123,10 @@ fn main() {
                 if let Ok(command) = serde_json::from_str::<serde_json::Value>(&message) {
                     match command["cmd"].as_str().unwrap_or("") {
                         "sync-tabs" => {
-                            let script = format!("window.__stelariumSetTabs({}, {});", pages.len(), active_tab);
+                            let script = format!("window.__stelariumSetTabs({}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()));
                             let _ = ui.evaluate_script(&script);
+                            let active_url = serde_json::to_string(&tab_urls[active_tab]).unwrap_or_else(|_| "\"".into());
+                            let _ = ui.evaluate_script(&format!("window.__stelariumSetAddress({active_url});"));
                         }
                         "new-tab" => {
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
@@ -139,7 +141,7 @@ fn main() {
                                 active_tab = pages.len() - 1;
                                 let _ = session::save(&tab_urls, active_tab);
                                 apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
-                                let script = format!("window.__stelariumSetTabs({}, {});", pages.len(), active_tab);
+                                let script = format!("window.__stelariumSetTabs({}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()));
                                 let _ = ui.evaluate_script(&script);
                             }
                         }
