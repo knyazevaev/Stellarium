@@ -118,6 +118,10 @@ fn main() {
         let tab_id = tab_ids[tab_index];
         let page = WebViewBuilder::new_with_web_context(&mut browser_context)
             .with_bounds(bounds(0, 0, size.width, size.height))
+            .with_navigation_handler(|url| {
+                url.starts_with("https://") || url.starts_with("http://") || url == "about:blank"
+            })
+            .with_autoplay(false)
             .with_new_window_req_handler({
                 let popup_proxy = proxy.clone();
                 move |url, _features| {
