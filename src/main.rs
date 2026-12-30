@@ -88,6 +88,13 @@ fn main() {
     let html = html.replace("</head>", &format!("<style>{}</style></head>", css));
     let html = html.replace("</body>", &format!("<script>{}</script></body>", js));
 
+    // All normal tabs share one persistent Chromium/WebView2 profile so cookies,
+    // cache, local storage and sign-in state behave like a real browser profile.
+    let profile_dir = directories::ProjectDirs::from("com", "Stelarium", "STELARIUM")
+        .map(|project| project.data_local_dir().join("webview2"));
+    if let Some(path) = &profile_dir { let _ = std::fs::create_dir_all(path); }
+    let mut browser_context = wry::WebContext::new(profile_dir);
+
     let size = window.inner_size().to_logical::<u32>(window.scale_factor());
 
     // Restore the last browsing session from the local application data directory.
@@ -99,7 +106,7 @@ fn main() {
     let mut pages = Vec::with_capacity(tab_urls.len());
     for (tab_index, url) in tab_urls.iter().enumerate() {
         let tab_id = tab_ids[tab_index];
-        let page = WebViewBuilder::new()
+        let page = WebViewBuilder::new_with_web_context(&mut browser_context)
             .with_bounds(bounds(0, 0, size.width, size.height))
             .with_new_window_req_handler({
                 let popup_proxy = proxy.clone();
@@ -160,6 +167,7 @@ fn main() {
     let mut expanded = true;
 
     event_loop.run(move |event, _, control_flow| {
+        let _keep_browser_context_alive = &browser_context;
         *control_flow = ControlFlow::Wait;
 
         match event {
@@ -179,7 +187,7 @@ fn main() {
                                 .unwrap_or("https://www.google.com")
                                 .to_string();
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
-                            if let Ok(new_page) = WebViewBuilder::new()
+                            if let Ok(new_page) = WebViewBuilder::new_with_web_context(&mut browser_context)
                                 .with_bounds(bounds(0, TOOLBAR_HEIGHT, current.width, current.height.saturating_sub(TOOLBAR_HEIGHT)))
                                 .with_navigation_handler(|url| {
                                     url.starts_with("https://") || url.starts_with("http://") || url == "about:blank"
