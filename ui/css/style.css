@@ -109,3 +109,4 @@ body[data-theme="light"] .setup-card{box-shadow:0 12px 35px rgba(30,35,50,.05)}
 .data-item-arrow{color:var(--accent)}
 .remove-bookmark{width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:19px}
 .remove-bookmark:hover{background:var(--surface-3);color:var(--text)}
+.download-status{flex:none;padding:5px 8px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:10px}.download-status:has(+*){color:var(--accent)}
