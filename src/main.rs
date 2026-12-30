@@ -92,6 +92,7 @@ fn apply_layout(
 }
 
 fn main() {
+    adblock::initialize();
     let event_loop = EventLoopBuilder::<BrowserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
