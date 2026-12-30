@@ -1,8 +1,10 @@
+
 use tao::{
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder},
     window::WindowBuilder,
 };
+
 use wry::{
     dpi::{LogicalPosition, LogicalSize},
     Rect,
@@ -68,7 +70,7 @@ fn main() {
         size: LogicalSize::new(size.width, TOOLBAR_HEIGHT).into(),
     };
 
-    let _ui = WebViewBuilder::new()
+    let ui = WebViewBuilder::new()
         .with_bounds(ui_bounds)
         .with_html(&html)
         .with_ipc_handler(move |request| {
@@ -89,9 +91,7 @@ fn main() {
                 if let Ok(command) =
                     serde_json::from_str::<serde_json::Value>(&message)
                 {
-                    let cmd = command["cmd"]
-                        .as_str()
-                        .unwrap_or("");
+                    let cmd = command["cmd"].as_str().unwrap_or("");
 
                     match cmd {
                         "navigate" => {
@@ -115,11 +115,15 @@ fn main() {
                         }
 
                         "back" => {
-                            let _ = page.go_back();
+                            let _ = page.evaluate_script(
+                                "history.back();",
+                            );
                         }
 
                         "forward" => {
-                            let _ = page.go_forward();
+                            let _ = page.evaluate_script(
+                                "history.forward();",
+                            );
                         }
 
                         "reload" => {
@@ -165,7 +169,7 @@ fn main() {
                 };
 
                 let _ = page.set_bounds(page_bounds);
-                let _ = _ui.set_bounds(ui_bounds);
+                let _ = ui.set_bounds(ui_bounds);
             }
 
             Event::WindowEvent {
@@ -179,4 +183,3 @@ fn main() {
         }
     });
 }
-
