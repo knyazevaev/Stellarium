@@ -267,7 +267,7 @@ fn main() {
                                     let _ = session::save(&tab_urls, active_tab);
                                     let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                                     apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
-                                    let script = format!("window.__stelariumSetTabs({}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()));
+                                    let script = format!("window.__stelariumSetTabs({}, {}, {}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_ids).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_titles).unwrap_or_else(|_| "[]".into()));
                                     let _ = ui.evaluate_script(&script);
                                     let active_url = serde_json::to_string(&tab_urls[active_tab]).unwrap_or_else(|_| "\"\"".into());
                                     let _ = ui.evaluate_script(&format!("window.__stelariumSetAddress({active_url});"));
