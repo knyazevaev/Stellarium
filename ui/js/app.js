@@ -38,6 +38,7 @@ function toast(message) {
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => { node.hidden = true; }, 2400);
 }
+window.__stelariumToast = toast;
 function applyPreferences() {
   const resolved = prefs.theme === "system"
     ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
