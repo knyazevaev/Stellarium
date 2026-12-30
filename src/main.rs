@@ -31,7 +31,7 @@ fn apply_layout(
     expanded: bool,
 ) {
     if expanded {
-        let _ = page.set_bounds(bounds(0, 0, width, 0));
+        let _ = page.set_bounds(bounds(0, 0, width, height));
         let _ = ui.set_bounds(bounds(0, 0, width, height));
     } else {
         let _ = page.set_bounds(bounds(
@@ -64,8 +64,8 @@ fn main() {
 
     // Until onboarding is complete, the interface occupies the whole window.
     let page = WebViewBuilder::new()
-        .with_bounds(bounds(0, 0, size.width, 0))
-        .with_url("https://www.google.com")
+        .with_bounds(bounds(0, 0, size.width, size.height))
+        .with_url("about:blank")
         .build_as_child(&window)
         .expect("Не удалось создать Chromium WebView");
 
