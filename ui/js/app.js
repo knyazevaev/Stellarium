@@ -92,8 +92,42 @@ function renderTabs(count, active, urls = [], ids = [], titles = []) {
   }).join("");
   renderTabSearch();
 }
+function tabLabel(index) {
+  if (tabsModel.titles[index]) return tabsModel.titles[index];
+  try { return new URL(tabsModel.urls[index]).hostname || "Новая вкладка"; } catch { return "Новая вкладка"; }
+}
+function renderTabSearch() {
+  const host = $("#tab-search-results");
+  if (!host) return;
+  const query = ($("#tab-search-query")?.value || "").trim().toLowerCase();
+  const matches = Array.from({ length: tabsModel.count }, (_, index) => index)
+    .filter(index => (tabLabel(index) + " " + (tabsModel.urls[index] || "")).toLowerCase().includes(query));
+  host.innerHTML = matches.length
+    ? matches.map(index => `<button class="tab-search-result ${index === tabsModel.active ? "active" : ""}" data-tab-search-index="${index}"><span><b>${escapeHtml(tabLabel(index))}</b><small>${escapeHtml(tabsModel.urls[index] || "")}</small></span></button>`).join("")
+    : '<div class="tab-search-empty">Совпадений не найдено</div>';
+}
+function openTabSearch() {
+  $("#tab-search-panel").hidden = false;
+  $("#tab-search-query").focus();
+  $("#tab-search-query").select();
+  renderTabSearch();
+}
+function closeTabSearch() {
+  $("#tab-search-panel").hidden = true;
+  $("#tab-search-query").value = "";
+}
 window.__stelariumSetTabs = renderTabs;
-window.__stelariumSetTabTitle = (id, title) => { const tab = $("[data-tab-id]").find(node => Number(node.dataset.tabId) === Number(id)); if (tab) { const label = tab.querySelector(".tab-title"); if (label) label.textContent = title || "Новая вкладка"; tab.title = title || "Новая вкладка"; } };
+window.__stelariumSetTabTitle = (id, title) => {
+  const tab = $("[data-tab-id]").find(node => Number(node.dataset.tabId) === Number(id));
+  if (tab) {
+    const label = tab.querySelector(".tab-title");
+    if (label) label.textContent = title || "Новая вкладка";
+    tab.title = title || "Новая вкладка";
+  }
+  const index = tabsModel.ids.indexOf(Number(id));
+  if (index >= 0) tabsModel.titles[index] = title;
+  renderTabSearch();
+};
 window.__stelariumSetAddress = (url) => { if ($("#address")) $("#address").value = url || ""; };
 $("#tab-search-query").addEventListener("input", renderTabSearch);
 $("#tab-search-panel").addEventListener("click", event => { const result = event.target.closest("[data-tab-search-index]"); if (result) { sendCommand({cmd:"switch-tab",index:Number(result.dataset.tabSearchIndex)}); closeTabSearch(); } });
