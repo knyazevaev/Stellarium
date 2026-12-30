@@ -118,7 +118,7 @@ function closeTabSearch() {
 }
 window.__stelariumSetTabs = renderTabs;
 window.__stelariumSetTabTitle = (id, title) => {
-  const tab = $("[data-tab-id]").find(node => Number(node.dataset.tabId) === Number(id));
+  const tab = $$("[data-tab-id]").find(node => Number(node.dataset.tabId) === Number(id));
   if (tab) {
     const label = tab.querySelector(".tab-title");
     if (label) label.textContent = title || "Новая вкладка";
