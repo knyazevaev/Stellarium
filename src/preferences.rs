@@ -39,7 +39,6 @@ pub fn load() -> Preferences {
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Preferences>(&bytes).ok())
         .unwrap_or_default();
-    if preferences.engine == "google" { preferences.engine = "duckduckgo".into(); }
     preferences
 }
 
