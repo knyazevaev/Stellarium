@@ -1,3 +1,4 @@
 /target
-.env
-*.pdb
+Cargo.lock
+*.log
+.DS_Store
