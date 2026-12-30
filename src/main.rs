@@ -123,6 +123,7 @@ fn main() {
                 url.starts_with("https://") || url.starts_with("http://") || url == "about:blank"
             })
             .with_autoplay(false)
+            .with_permission_handler(|_| wry::PermissionResponse::Deny)
             .with_new_window_req_handler({
                 let popup_proxy = proxy.clone();
                 move |url, _features| {
@@ -210,6 +211,7 @@ fn main() {
                                     url.starts_with("https://") || url.starts_with("http://") || url == "about:blank"
                                 })
                                 .with_autoplay(false)
+            .with_permission_handler(|_| wry::PermissionResponse::Deny)
                                 .with_new_window_req_handler({
                                     let popup_proxy = proxy.clone();
                                     move |url, _features| {
