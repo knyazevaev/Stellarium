@@ -11,6 +11,7 @@ pub struct Preferences {
     pub last_settings_tab: String,
     pub density: String,
     pub animations: bool,
+    pub clean_tracking_params: bool,
 }
 
 impl Default for Preferences {
@@ -23,6 +24,7 @@ impl Default for Preferences {
             last_settings_tab: "appearance".into(),
             density: "comfortable".into(),
             animations: true,
+            clean_tracking_params: false,
         }
     }
 }
