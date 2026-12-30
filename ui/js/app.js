@@ -1,5 +1,15 @@
+
 const address = document.getElementById("address");
 const search = document.getElementById("search");
+const welcome = document.getElementById("welcome");
+
+function sendCommand(command) {
+    if (window.ipc && window.ipc.postMessage) {
+        window.ipc.postMessage(JSON.stringify(command));
+    } else {
+        console.error("STELARIUM IPC is unavailable");
+    }
+}
 
 function normalizeAddress(value) {
     const text = value.trim();
@@ -12,7 +22,7 @@ function normalizeAddress(value) {
         return text;
     }
 
-    if (/^[\w.-]+\.[a-z]{2,}/i.test(text)) {
+    if (/^[\w.-]+\.[a-z]{2,}([/:?#].*)?$/i.test(text)) {
         return "https://" + text;
     }
 
@@ -24,8 +34,12 @@ function navigate(value) {
     const url = normalizeAddress(value);
 
     address.value = url;
+    welcome.hidden = true;
 
-    window.location.href = url;
+    sendCommand({
+        cmd: "navigate",
+        url: url
+    });
 }
 
 document
@@ -45,25 +59,29 @@ document
 document
     .getElementById("back")
     .addEventListener("click", function() {
-        history.back();
+        sendCommand({ cmd: "back" });
     });
 
 document
     .getElementById("forward")
     .addEventListener("click", function() {
-        history.forward();
+        sendCommand({ cmd: "forward" });
     });
 
 document
     .getElementById("reload")
     .addEventListener("click", function() {
-        location.reload();
+        sendCommand({ cmd: "reload" });
     });
 
 document
     .getElementById("home")
     .addEventListener("click", function() {
-        location.href = "https://www.google.com";
+        sendCommand({ cmd: "home" });
+
+        welcome.hidden = false;
+        address.value = "";
+        search.value = "";
     });
 
 document
@@ -75,7 +93,17 @@ document
     });
 
 document
+    .getElementById("add-tab")
+    .addEventListener("click", function() {
+        sendCommand({ cmd: "home" });
+
+        welcome.hidden = false;
+        address.value = "";
+        search.value = "";
+    });
+
+document
     .getElementById("gemini")
     .addEventListener("click", function() {
-        alert("Gemini появится в следующем обновлении STELARIUM.");
+        alert("Gemini будет добавлен отдельным модулем.");
     });
