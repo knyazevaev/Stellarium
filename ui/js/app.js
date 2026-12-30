@@ -79,6 +79,24 @@ function navigate(value) {
   $("#address").value = url;
   sendCommand({ cmd: "navigate", url });
 }
+function renderTabs(count, active) {
+  const tabs = $("#tabs");
+  tabs.innerHTML = Array.from({ length: count }, (_, index) =>
+    `<button class="tab ${index === active ? "active" : ""}" data-tab-index="${index}" title="Вкладка ${index + 1}"><span class="tab-favicon">✦</span><span class="tab-title">${index === active ? "Активная вкладка" : "Вкладка " + (index + 1)}</span><span class="tab-close" data-close-index="${index}" title="Закрыть вкладку">×</span></button>`
+  ).join("");
+}
+window.__stelariumSetTabs = renderTabs;
+$("#tabs").addEventListener("click", event => {
+  const close = event.target.closest("[data-close-index]");
+  if (close) {
+    event.stopPropagation();
+    sendCommand({ cmd: "close-tab", index: Number(close.dataset.closeIndex) });
+    return;
+  }
+  const tab = event.target.closest("[data-tab-index]");
+  if (tab) sendCommand({ cmd: "switch-tab", index: Number(tab.dataset.tabIndex) });
+});
+
 function openSettings(tab = "appearance") {
   $("#browser-chrome").hidden = true;
   $("#setup").hidden = true;
@@ -142,12 +160,13 @@ $("#back").addEventListener("click", () => sendCommand({ cmd: "back" }));
 $("#forward").addEventListener("click", () => sendCommand({ cmd: "forward" }));
 $("#reload").addEventListener("click", () => sendCommand({ cmd: "reload" }));
 $("#home").addEventListener("click", () => { $("#address").value = ""; sendCommand({ cmd: "home" }); });
-$("#add-tab").addEventListener("click", () => { $("#address").value = ""; sendCommand({ cmd: "home" }); toast("Менеджер вкладок будет добавлен следующим этапом."); });
+$("#add-tab").addEventListener("click", () => { $("#address").value = ""; sendCommand({ cmd: "new-tab" }); });
 $("#gemini").addEventListener("click", () => toast("AI-панель пока не подключена."));
 $("#downloads").addEventListener("click", () => toast("Менеджер загрузок пока не подключён."));
 $("#menu").addEventListener("click", () => openSettings());
 
 applyPreferences();
+sendCommand({ cmd: "sync-tabs" });
 sendCommand({ cmd: "load-preferences" });
 window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => {
   if (prefs.theme === "system") applyPreferences();
