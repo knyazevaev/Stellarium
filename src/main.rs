@@ -55,8 +55,22 @@ fn raise_ui_above_pages(ui: &wry::WebView) {
     }
 }
 
+const ZOOM_STEPS: [f64; 17] = [
+    0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75, 0.8, 0.9, 1.0,
+    1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0,
+];
+
+fn next_page_zoom(current: f64, command: &str) -> f64 {
+    const EPS: f64 = 0.001;
+    match command {
+        "zoom-in" => ZOOM_STEPS.iter().copied().find(|level| *level > current + EPS).unwrap_or(5.0),
+        "zoom-out" => ZOOM_STEPS.iter().rev().copied().find(|level| *level < current - EPS).unwrap_or(0.25),
+        _ => 1.0,
+    }
+}
+
 fn set_page_zoom(page: &wry::WebView, factor: f64) {
-    let factor = factor.clamp(0.5, 3.0);
+    let factor = factor.clamp(0.25, 5.0);
     #[cfg(target_os = "windows")]
     {
         use wry::WebViewExtWindows;
@@ -529,11 +543,10 @@ fn main() {
                         "home" => { let previous_url = tab_urls[active_tab].clone(); pinned_tabs::rename_url(&previous_url, "https://duckduckgo.com"); tab_groups::rename_url(&previous_url, "https://duckduckgo.com"); let _ = pages[active_tab].load_url("https://duckduckgo.com"); tab_urls[active_tab] = "https://duckduckgo.com".into(); let _ = session::save(&tab_urls, active_tab); let _ = browser_data::record_visit("https://duckduckgo.com"); }
                         "zoom-in" | "zoom-out" | "zoom-reset" => {
                             if active_tab < pages.len() {
-                                let next = match command["cmd"].as_str().unwrap_or("") {
-                                    "zoom-in" => (tab_zooms[active_tab] + 0.1).min(3.0),
-                                    "zoom-out" => (tab_zooms[active_tab] - 0.1).max(0.5),
-                                    _ => 1.0,
-                                };
+                                let next = next_page_zoom(
+                                    tab_zooms[active_tab],
+                                    command["cmd"].as_str().unwrap_or(""),
+                                );
                                 tab_zooms[active_tab] = next;
                                 set_page_zoom(&pages[active_tab], next);
                                 let _ = site_zooms.set(&tab_urls[active_tab], next);
