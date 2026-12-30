@@ -35,4 +35,11 @@ These exclusions are a product/security decision, not an allegation that upstrea
 
 ## Current status
 
-The existing STELARIUM browser foundation remains in place. The Axiom application is substantially larger and has a different module/IPC architecture, so replacing only the UI or copying the upstream `main.rs` would not produce a working port. This document establishes the security boundary for the staged migration.
+The existing STELARIUM browser foundation remains in place. The Axiom application is substantially larger and has a different module/IPC architecture, so replacing only the UI or copying the upstream `main.rs` would not produce a working port.
+
+Ported or adapted so far:
+- Axiom's domain resolver and the Brave `adblock` engine dependency. The WebView2 request interception and filter-list packaging are not enabled yet, so this is not an active ad blocker.
+- Axiom-style per-site zoom persistence and stepped zoom controls, stored locally in the STELARIUM profile.
+- Existing STELARIUM tab groups, pinned tabs, searchable history and bookmarks remain native to this branch.
+
+This document establishes the security boundary for the staged migration.
