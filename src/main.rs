@@ -4,6 +4,7 @@ mod session;
 mod downloads;
 mod pinned_tabs;
 mod tab_groups;
+mod tracking_params;
 
 use tao::{
     event::{Event, WindowEvent},
@@ -460,13 +461,15 @@ fn main() {
                             if let Some(value) = command["url"].as_str() {
                                 let value = value.trim();
                                 if value.starts_with("https://") || value.starts_with("http://") {
+                                    let clean_enabled = preferences::load().clean_tracking_params;
+                                    let target = if clean_enabled { tracking_params::clean(value) } else { value.to_string() };
                                     let previous_url = tab_urls[active_tab].clone();
-                                    pinned_tabs::rename_url(&previous_url, value);
-                                    tab_groups::rename_url(&previous_url, value);
-                                    let _ = pages[active_tab].load_url(value);
-                                    tab_urls[active_tab] = value.to_string();
+                                    pinned_tabs::rename_url(&previous_url, &target);
+                                    tab_groups::rename_url(&previous_url, &target);
+                                    let _ = pages[active_tab].load_url(&target);
+                                    tab_urls[active_tab] = target.clone();
                                     let _ = session::save(&tab_urls, active_tab);
-                                    let _ = browser_data::record_visit(value);
+                                    let _ = browser_data::record_visit(&target);
                                 } else if !value.is_empty() {
                                     let encoded = url_encode(value);
                                     let search_url = format!("https://duckduckgo.com/?q={encoded}");
