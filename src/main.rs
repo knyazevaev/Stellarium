@@ -1,3 +1,5 @@
+mod preferences;
+
 use tao::{
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder},
@@ -88,6 +90,18 @@ fn main() {
             Event::UserEvent(BrowserEvent::Command(message)) => {
                 if let Ok(command) = serde_json::from_str::<serde_json::Value>(&message) {
                     match command["cmd"].as_str().unwrap_or("") {
+                        "load-preferences" => {
+                            let preferences = preferences::load();
+                            if let Ok(json) = serde_json::to_string(&preferences) {
+                                let script = format!("window.__stelariumApplyPreferences({json});");
+                                let _ = ui.evaluate_script(&script);
+                            }
+                        }
+                        "save-preferences" => {
+                            if let Ok(value) = serde_json::from_value::<preferences::Preferences>(command["preferences"].clone()) {
+                                let _ = preferences::save(&value);
+                            }
+                        }
                         "navigate" => {
                             if let Some(value) = command["url"].as_str() {
                                 let value = value.trim();
