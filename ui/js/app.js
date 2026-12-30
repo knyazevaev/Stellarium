@@ -208,8 +208,7 @@ $("#tabs").addEventListener("contextmenu", event => {
     if (!name || !name.trim()) return;
     const palette = ["#a78bfa", "#78a9ff", "#64c9ad", "#f0a36d", "#e58aaa", "#e5c76b"];
     const color = palette[tabGroups.length % palette.length];
-    sendCommand({ cmd: "create-tab-group", name: name.trim(), color });
-    window.setTimeout(() => sendCommand({ cmd: "assign-tab-group", url, name: name.trim().slice(0, 32) }), 180);
+    sendCommand({ cmd: "create-tab-group", name: name.trim(), color, url });
   });
   menu.append(create);
   const close = document.createElement("button");
