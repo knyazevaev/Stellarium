@@ -1,17 +1,26 @@
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
-const STORAGE_KEY = "stelarium.preferences.v1";
-const defaults = { theme: "dark", accent: "#a78bfa", engine: "google", setupDone: false };
-let prefs = loadPreferences();
-
-function loadPreferences() {
-  try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") }; }
-  catch { return { ...defaults }; }
-}
+const defaults = { theme: "dark", accent: "#a78bfa", engine: "google", setupDone: false, lastSettingsTab: "appearance" };
+let prefs = { ...defaults };
+let preferencesLoaded = false;
 function savePreferences() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); }
-  catch { toast("Не удалось сохранить настройки в профиле браузера."); }
+  sendCommand({ cmd: "save-preferences", preferences: prefs });
 }
+window.__stelariumApplyPreferences = (nativePreferences) => {
+  prefs = { ...defaults, ...nativePreferences, setupDone: !!nativePreferences.setup_done, lastSettingsTab: nativePreferences.last_settings_tab || "appearance" };
+  preferencesLoaded = true;
+  applyPreferences();
+  if (prefs.setupDone) {
+    $("#setup").hidden = true;
+    $("#browser-chrome").hidden = false;
+    sendCommand({ cmd: "compact-ui" });
+    sendCommand({ cmd: "home" });
+  } else {
+    $("#setup").hidden = false;
+    $("#browser-chrome").hidden = true;
+    sendCommand({ cmd: "expand-ui" });
+  }
+};
 function sendCommand(command) {
   if (window.ipc && typeof window.ipc.postMessage === "function") {
     window.ipc.postMessage(JSON.stringify(command));
@@ -139,16 +148,7 @@ $("#downloads").addEventListener("click", () => toast("Менеджер загр
 $("#menu").addEventListener("click", () => openSettings());
 
 applyPreferences();
-if (prefs.setupDone) {
-  $("#setup").hidden = true;
-  $("#browser-chrome").hidden = false;
-  sendCommand({ cmd: "compact-ui" });
-  sendCommand({ cmd: "home" });
-} else {
-  $("#setup").hidden = false;
-  $("#browser-chrome").hidden = true;
-  sendCommand({ cmd: "expand-ui" });
-}
+sendCommand({ cmd: "load-preferences" });
 window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => {
   if (prefs.theme === "system") applyPreferences();
 });
