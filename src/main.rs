@@ -1,10 +1,8 @@
-
 use tao::{
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder},
     window::WindowBuilder,
 };
-
 use wry::{
     dpi::{LogicalPosition, LogicalSize},
     Rect,
@@ -18,168 +16,127 @@ enum BrowserEvent {
     Command(String),
 }
 
-fn main() {
-    let event_loop =
-        EventLoopBuilder::<BrowserEvent>::with_user_event().build();
+fn bounds(x: u32, y: u32, width: u32, height: u32) -> Rect {
+    Rect {
+        position: LogicalPosition::new(x, y).into(),
+        size: LogicalSize::new(width, height).into(),
+    }
+}
 
+fn apply_layout(
+    page: &wry::WebView,
+    ui: &wry::WebView,
+    width: u32,
+    height: u32,
+    expanded: bool,
+) {
+    if expanded {
+        let _ = page.set_bounds(bounds(0, 0, width, 0));
+        let _ = ui.set_bounds(bounds(0, 0, width, height));
+    } else {
+        let _ = page.set_bounds(bounds(
+            0,
+            TOOLBAR_HEIGHT,
+            width,
+            height.saturating_sub(TOOLBAR_HEIGHT),
+        ));
+        let _ = ui.set_bounds(bounds(0, 0, width, TOOLBAR_HEIGHT));
+    }
+}
+
+fn main() {
+    let event_loop = EventLoopBuilder::<BrowserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
     let window = WindowBuilder::new()
         .with_title("STELARIUM Browser")
-        .with_inner_size(LogicalSize::new(1280.0, 800.0))
+        .with_inner_size(LogicalSize::new(1360.0, 860.0))
         .build(&event_loop)
         .expect("Не удалось создать окно STELARIUM");
 
     let html = include_str!("../ui/index.html");
     let css = include_str!("../ui/css/style.css");
     let js = include_str!("../ui/js/app.js");
+    let html = html.replace("</head>", &format!("<style>{}</style></head>", css));
+    let html = html.replace("</body>", &format!("<script>{}</script></body>", js));
 
-    let html = html.replace(
-        "</head>",
-        &format!("<style>{}</style></head>", css),
-    );
+    let size = window.inner_size().to_logical::<u32>(window.scale_factor());
 
-    let html = html.replace(
-        "</body>",
-        &format!("<script>{}</script></body>", js),
-    );
-
-    let size = window
-        .inner_size()
-        .to_logical::<u32>(window.scale_factor());
-
-    let page_bounds = Rect {
-        position: LogicalPosition::new(0, TOOLBAR_HEIGHT).into(),
-        size: LogicalSize::new(
-            size.width,
-            size.height.saturating_sub(TOOLBAR_HEIGHT),
-        )
-        .into(),
-    };
-
+    // Until onboarding is complete, the interface occupies the whole window.
     let page = WebViewBuilder::new()
-        .with_bounds(page_bounds)
+        .with_bounds(bounds(0, 0, size.width, 0))
         .with_url("https://www.google.com")
         .build_as_child(&window)
-        .expect("Не удалось создать область сайта");
+        .expect("Не удалось создать Chromium WebView");
 
     let ui_proxy = proxy.clone();
-
-    let ui_bounds = Rect {
-        position: LogicalPosition::new(0, 0).into(),
-        size: LogicalSize::new(size.width, TOOLBAR_HEIGHT).into(),
-    };
-
     let ui = WebViewBuilder::new()
-        .with_bounds(ui_bounds)
+        .with_bounds(bounds(0, 0, size.width, size.height))
         .with_html(&html)
         .with_ipc_handler(move |request| {
-            let message = request.body().to_string();
-
-            let _ = ui_proxy.send_event(
-                BrowserEvent::Command(message),
-            );
+            let _ = ui_proxy.send_event(BrowserEvent::Command(request.body().to_string()));
         })
         .build_as_child(&window)
         .expect("Не удалось создать интерфейс STELARIUM");
+
+    let mut expanded = true;
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
 
         match event {
             Event::UserEvent(BrowserEvent::Command(message)) => {
-                if let Ok(command) =
-                    serde_json::from_str::<serde_json::Value>(&message)
-                {
-                    let cmd = command["cmd"].as_str().unwrap_or("");
-
-                    match cmd {
+                if let Ok(command) = serde_json::from_str::<serde_json::Value>(&message) {
+                    match command["cmd"].as_str().unwrap_or("") {
                         "navigate" => {
-                            if let Some(url) = command["url"].as_str() {
-                                let url = url.trim();
-
-                                if url.starts_with("https://")
-                                    || url.starts_with("http://")
-                                {
-                                    let _ = page.load_url(url);
-                                } else if !url.is_empty() {
-                                    let encoded = url.replace(' ', "+");
-                                    let search_url = format!(
-                                        "https://www.google.com/search?q={}",
-                                        encoded
-                                    );
-
-                                    let _ = page.load_url(&search_url);
+                            if let Some(value) = command["url"].as_str() {
+                                let value = value.trim();
+                                if value.starts_with("https://") || value.starts_with("http://") {
+                                    let _ = page.load_url(value);
+                                } else if !value.is_empty() {
+                                    let encoded = url_encode(value);
+                                    let _ = page.load_url(&format!("https://www.google.com/search?q={encoded}"));
                                 }
                             }
                         }
-
-                        "back" => {
-                            let _ = page.evaluate_script(
-                                "history.back();",
-                            );
+                        "back" => { let _ = page.evaluate_script("history.back();"); }
+                        "forward" => { let _ = page.evaluate_script("history.forward();"); }
+                        "reload" => { let _ = page.reload(); }
+                        "home" => { let _ = page.load_url("https://www.google.com"); }
+                        "expand-ui" => {
+                            expanded = true;
+                            let current = window.inner_size().to_logical::<u32>(window.scale_factor());
+                            apply_layout(&page, &ui, current.width, current.height, expanded);
                         }
-
-                        "forward" => {
-                            let _ = page.evaluate_script(
-                                "history.forward();",
-                            );
+                        "compact-ui" => {
+                            expanded = false;
+                            let current = window.inner_size().to_logical::<u32>(window.scale_factor());
+                            apply_layout(&page, &ui, current.width, current.height, expanded);
                         }
-
-                        "reload" => {
-                            let _ = page.reload();
-                        }
-
-                        "home" => {
-                            let _ = page.load_url(
-                                "https://www.google.com",
-                            );
-                        }
-
                         _ => {}
                     }
                 }
             }
-
-            Event::WindowEvent {
-                event: WindowEvent::Resized(new_size),
-                ..
-            } => {
-                let logical_size =
-                    new_size.to_logical::<u32>(window.scale_factor());
-
-                let page_bounds = Rect {
-                    position: LogicalPosition::new(0, TOOLBAR_HEIGHT)
-                        .into(),
-                    size: LogicalSize::new(
-                        logical_size.width,
-                        logical_size.height
-                            .saturating_sub(TOOLBAR_HEIGHT),
-                    )
-                    .into(),
-                };
-
-                let ui_bounds = Rect {
-                    position: LogicalPosition::new(0, 0).into(),
-                    size: LogicalSize::new(
-                        logical_size.width,
-                        TOOLBAR_HEIGHT,
-                    )
-                    .into(),
-                };
-
-                let _ = page.set_bounds(page_bounds);
-                let _ = ui.set_bounds(ui_bounds);
+            Event::WindowEvent { event: WindowEvent::Resized(new_size), .. } => {
+                let logical = new_size.to_logical::<u32>(window.scale_factor());
+                apply_layout(&page, &ui, logical.width, logical.height, expanded);
             }
-
-            Event::WindowEvent {
-                event: WindowEvent::CloseRequested,
-                ..
-            } => {
+            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 *control_flow = ControlFlow::Exit;
             }
-
             _ => {}
         }
     });
+}
+
+fn url_encode(value: &str) -> String {
+    value.bytes().map(|byte| {
+        if byte.is_ascii_alphanumeric() || b"-_.~".contains(&byte) {
+            (byte as char).to_string()
+        } else if byte == b' ' {
+            "+".to_string()
+        } else {
+            format!("%{byte:02X}")
+        }
+    }).collect()
 }
