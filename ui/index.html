@@ -79,6 +79,7 @@
       </div>
       <button class="add-tab" id="add-tab" title="Новая вкладка">+</button>
       <div class="top-actions">
+        <button class="icon-btn" id="search-tabs" title="Поиск по вкладкам">⌕</button>
         <button class="icon-btn" id="gemini" title="AI-панель">✧</button>
         <button class="icon-btn" id="open-settings" title="Настройки">⚙</button>
       </div>
@@ -96,6 +97,7 @@
       <button class="nav-btn" id="downloads" title="Загрузки">↓</button>
       <button class="nav-btn" id="menu" title="Меню">···</button>
     </nav>
+    <div id="tab-search-panel" class="tab-search-panel" hidden><input id="tab-search-query" placeholder="Поиск по открытым вкладкам" autocomplete="off"><div id="tab-search-results" class="tab-search-results"></div></div>
     <div id="find-bar" class="find-bar" hidden><input id="find-query" placeholder="Найти на странице" autocomplete="off"><span id="find-status"></span><button id="find-prev" title="Предыдущее совпадение">↑</button><button id="find-next" title="Следующее совпадение">↓</button><button id="find-close" title="Закрыть">×</button></div>
   </div>
 
