@@ -14,7 +14,6 @@ window.__stelariumApplyPreferences = (nativePreferences) => {
     $("#setup").hidden = true;
     $("#browser-chrome").hidden = false;
     sendCommand({ cmd: "compact-ui" });
-    sendCommand({ cmd: "home" });
   } else {
     $("#setup").hidden = false;
     $("#browser-chrome").hidden = true;
