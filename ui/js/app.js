@@ -238,16 +238,25 @@ function openFind() { $("#find-bar").hidden = false; $("#find-query").focus(); $
 function closeFind() { $("#find-bar").hidden = true; $("#find-query").value = ""; $("#find-status").textContent = ""; sendCommand({ cmd: "find-in-page", query: "", direction: "clear" }); }
 function findInPage(direction = "next") { const query = $("#find-query").value; $("#find-status").textContent = query ? "Поиск" : ""; sendCommand({ cmd: "find-in-page", query, direction }); }
 function openSettings(tab = "appearance") {
-  $("#browser-chrome").hidden = true;
-  $("#setup").hidden = true;
-  $("#settings-screen").hidden = false;
-  sendCommand({ cmd: "expand-ui" });
+  const screen = $("#settings-screen");
+  if (screen.hidden) {
+    $("#browser-chrome").hidden = true;
+    $("#setup").hidden = true;
+    screen.hidden = false;
+    sendCommand({ cmd: "expand-ui" });
+  }
   renderSettings(tab);
 }
 function closeSettings() {
-  $("#settings-screen").hidden = true;
-  $("#browser-chrome").hidden = false;
-  sendCommand({ cmd: "compact-ui" });
+  const screen = $("#settings-screen");
+  if (screen.hidden) return;
+  screen.classList.add("is-leaving");
+  window.setTimeout(() => {
+    screen.classList.remove("is-leaving");
+    screen.hidden = true;
+    $("#browser-chrome").hidden = false;
+    sendCommand({ cmd: "compact-ui" });
+  }, 150);
 }
 function renderSettings(tab) {
   prefs.lastSettingsTab = tab;
@@ -263,7 +272,11 @@ function renderSettings(tab) {
   const bookmarkOptions = '<div class="setting-section"><h3>Ваши закладки</h3><p>Сохранённые страницы доступны между запусками браузера.</p>' + (browserData.bookmarks.length ? '<div class="data-list">' + browserData.bookmarks.map(item => '<div class="data-item"><button class="data-item-open" data-open-url="' + escapeHtml(item.url) + '"><b>' + escapeHtml(item.title) + '</b><small>' + escapeHtml(item.url) + '</small></button><button class="remove-bookmark" data-remove-url="' + escapeHtml(item.url) + '" title="Удалить закладку">×</button></div>').join('') + '</div>' : '<div class="empty-feature">Закладок пока нет. Нажмите ☆ рядом с адресной строкой, чтобы сохранить страницу.</div>') + '</div>';
   const downloadsOptions = '<div class="setting-section"><div class="setting-section-head"><div><h3>Файлы</h3><p>Загрузки обрабатываются WebView2, а список хранится локально.</p></div><div class="library-actions"><button class="subtle-btn" id="open-downloads-folder">Открыть папку</button><button class="subtle-btn" id="clear-downloads">Очистить завершённые и ошибки</button></div></div>' + (downloadsData.items.length ? '<div class="data-list">' + downloadsData.items.slice().reverse().map(item => '<div class="data-item"><span class="data-item-main"><b>' + escapeHtml(fileName(item.path)) + '</b><small>' + escapeHtml(item.url) + '</small></span><span class="download-status">' + (item.status === "completed" ? "Готово" : item.status === "failed" ? "Ошибка" : "Загрузка…") + '</span></div>').join('') + '</div>' : '<div class="empty-feature">Загрузок пока нет. Когда сайт начнёт загрузку файла, он появится здесь.</div>') + '</div>';
   const performanceOptions = `<div class="setting-section"><h3>Производительность</h3><p>Цель проекта — быстрый запуск, плавный интерфейс и умеренное потребление памяти.</p><div class="empty-feature">Управление спящими вкладками, аппаратным ускорением и лимитами фоновых процессов ещё не реализовано. Мы не показываем фиктивные переключатели, которые пока ничего не меняют.</div></div>`;
-  $("#settings-content").innerHTML = ({ appearance: themeOptions, search: searchOptions, startup: startupOptions, privacy: privacyOptions, performance: performanceOptions, history: historyOptions, bookmarks: bookmarkOptions, downloads: downloadsOptions })[tab] || themeOptions;
+  const content = $("#settings-content");
+  content.classList.remove("tab-changing");
+  content.innerHTML = ({ appearance: themeOptions, search: searchOptions, startup: startupOptions, privacy: privacyOptions, performance: performanceOptions, history: historyOptions, bookmarks: bookmarkOptions, downloads: downloadsOptions })[tab] || themeOptions;
+  void content.offsetWidth;
+  content.classList.add("tab-changing");
   const theme = $("#settings-theme");
   if (theme) { theme.value = prefs.theme; theme.addEventListener("change", e => setTheme(e.target.value)); }
   const engine = $("#settings-engine");
