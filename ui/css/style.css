@@ -111,3 +111,10 @@ body[data-theme="light"] .setup-card{box-shadow:0 12px 35px rgba(30,35,50,.05)}
 .remove-bookmark:hover{background:var(--surface-3);color:var(--text)}
 .download-status{flex:none;padding:5px 8px;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:10px}.download-status:has(+*){color:var(--accent)}
 .library-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+.find-bar{position:absolute;z-index:20;right:18px;top:104px;width:min(380px,calc(100vw - 36px));height:38px;display:flex;align-items:center;gap:5px;padding:4px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow)}
+.find-bar[hidden]{display:none}
+.find-bar input{flex:1;min-width:0;height:28px;padding:0 8px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:11px}
+.find-bar span{min-width:38px;color:var(--muted);font-size:10px;text-align:center}
+.find-bar button{width:27px;height:27px;border:0;border-radius:6px;background:var(--surface-2);color:var(--text);font-size:14px}
+.find-bar button:hover{background:var(--accent-soft);color:var(--accent)}
