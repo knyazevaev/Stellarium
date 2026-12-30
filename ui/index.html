@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -13,33 +14,33 @@
 
     <div class="tabs">
         <button class="tab active">Новая вкладка</button>
-        <button class="add-tab">+</button>
+        <button class="add-tab" id="add-tab">+</button>
     </div>
 
     <div class="actions">
-        <button>⋯</button>
+        <button id="gemini" title="Gemini">✧</button>
+        <button title="Меню">⋯</button>
     </div>
 </header>
 
 <nav class="toolbar">
-    <button id="back">←</button>
-    <button id="forward">→</button>
-    <button id="reload">↻</button>
-    <button id="home">⌂</button>
+    <button id="back" title="Назад">←</button>
+    <button id="forward" title="Вперёд">→</button>
+    <button id="reload" title="Обновить">↻</button>
+    <button id="home" title="Домой">⌂</button>
 
     <form id="address-form">
         <input
             id="address"
             placeholder="Введите адрес или поисковый запрос"
             autocomplete="off"
+            spellcheck="false"
         >
         <button type="submit">Перейти</button>
     </form>
-
-    <button id="gemini">✧</button>
 </nav>
 
-<main class="welcome">
+<main class="welcome" id="welcome">
     <div class="star">✦</div>
 
     <h1>STELARIUM</h1>
@@ -55,10 +56,14 @@
     </form>
 
     <div class="quick-links">
-        <button data-url="https://google.com">Google</button>
-        <button data-url="https://youtube.com">YouTube</button>
-        <button data-url="https://wikipedia.org">Wikipedia</button>
+        <button data-url="https://www.google.com">Google</button>
+        <button data-url="https://www.youtube.com">YouTube</button>
+        <button data-url="https://www.wikipedia.org">Wikipedia</button>
     </div>
+
+    <p class="notice">
+        STELARIUM — ранняя версия браузера.
+    </p>
 </main>
 
 <script src="js/app.js"></script>
