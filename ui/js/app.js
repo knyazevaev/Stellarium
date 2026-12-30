@@ -128,7 +128,7 @@ window.__stelariumSetTabTitle = (id, title) => {
   if (index >= 0) tabsModel.titles[index] = title;
   renderTabSearch();
 };
-window.__stelariumSetAddress = (url) => { if ($("#address")) $("#address").value = url || ""; };
+window.__stelariumSetAddress = (url) => { if ($("#address")) $("#address").value = url || ""; updateBookmarkButton(); };
 $("#tab-search-query").addEventListener("input", renderTabSearch);
 $("#tab-search-panel").addEventListener("click", event => { const result = event.target.closest("[data-tab-search-index]"); if (result) { sendCommand({cmd:"switch-tab",index:Number(result.dataset.tabSearchIndex)}); closeTabSearch(); } });
 $("#search-tabs").addEventListener("click", () => $("#tab-search-panel").hidden ? openTabSearch() : closeTabSearch());
@@ -147,7 +147,8 @@ let browserData = { history: [], bookmarks: [] };
 let downloadsData = { items: [] };
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
 function formatVisitTime(timestamp) { return new Date(timestamp * 1000).toLocaleString(); }
-window.__stelariumApplyBrowserData = (data) => { browserData = data || { history: [], bookmarks: [] }; if (!$("#settings-screen").hidden && ["history", "bookmarks"].includes(prefs.lastSettingsTab)) renderSettings(prefs.lastSettingsTab); };
+window.__stelariumApplyBrowserData = (data) => { browserData = data || { history: [], bookmarks: [] }; updateBookmarkButton(); if (!$("#settings-screen").hidden && ["history", "bookmarks"].includes(prefs.lastSettingsTab)) renderSettings(prefs.lastSettingsTab); };
+function updateBookmarkButton() { const button = $(".address-action"); if (!button) return; const url = $("#address")?.value.trim() || ""; const saved = browserData.bookmarks.some(item => item.url === url); button.classList.toggle("bookmarked", saved); button.textContent = saved ? "★" : "☆"; button.title = saved ? "Удалить закладку" : "Добавить в закладки"; }
 window.__stelariumApplyDownloads = (data) => { downloadsData = data || { items: [] }; if (!$("#settings-screen").hidden && prefs.lastSettingsTab === "downloads") renderSettings("downloads"); };
 function fileName(path) { return String(path || "").split(/[\\/]/).pop() || "Файл"; }
 function openFind() { $("#find-bar").hidden = false; $("#find-query").focus(); $("#find-query").select(); }
@@ -249,8 +250,9 @@ $("#settings-content").addEventListener("click", event => {
 $(".address-action").addEventListener("click", () => {
   const url = $("#address").value.trim();
   if (!/^https?:\/\//i.test(url)) { toast("Сначала откройте страницу, которую хотите сохранить."); return; }
-  sendCommand({ cmd: "add-bookmark", url, title: url });
-  toast("Страница добавлена в закладки.");
+  const saved = browserData.bookmarks.some(item => item.url === url);
+  if (saved) { sendCommand({ cmd: "remove-bookmark", url }); toast("Закладка удалена."); }
+  else { const title = tabsModel.titles[tabsModel.active] || url; sendCommand({ cmd: "add-bookmark", url, title }); toast("Страница добавлена в закладки."); }
 });
 
 window.addEventListener("keydown", event => {
