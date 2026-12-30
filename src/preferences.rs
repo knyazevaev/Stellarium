@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::{fs, io, path::PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Preferences {
     pub theme: String,
     pub accent: String,
@@ -43,8 +43,5 @@ pub fn save(preferences: &Preferences) -> io::Result<()> {
     fs::create_dir_all(parent)?;
     let bytes = serde_json::to_vec_pretty(preferences)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-    let temporary = path.with_extension("json.tmp");
-    fs::write(&temporary, bytes)?;
-    fs::rename(temporary, path)?;
-    Ok(())
+    fs::write(path, bytes)
 }
