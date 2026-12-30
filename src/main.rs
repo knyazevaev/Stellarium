@@ -1,6 +1,7 @@
 mod preferences;
 mod browser_data;
 mod session;
+mod downloads;
 
 use tao::{
     event::{Event, WindowEvent},
@@ -96,6 +97,21 @@ fn main() {
     for url in &tab_urls {
         let page = WebViewBuilder::new()
             .with_bounds(bounds(0, 0, size.width, size.height))
+            .with_download_started_handler({
+                let download_proxy = proxy.clone();
+                move |url, path| {
+                    let message = serde_json::json!({"cmd":"download-started","url":url,"path":path.to_string_lossy()}).to_string();
+                    let _ = download_proxy.send_event(BrowserEvent::Command(message));
+                    true
+                }
+            })
+            .with_download_completed_handler({
+                let download_proxy = proxy.clone();
+                move |url, path, success| {
+                    let message = serde_json::json!({"cmd":"download-finished","url":url,"path":path.map(|p| p.to_string_lossy().to_string()),"success":success}).to_string();
+                    let _ = download_proxy.send_event(BrowserEvent::Command(message));
+                }
+            })
             .with_url(url)
             .build_as_child(&window)
             .expect("Не удалось восстановить вкладку Chromium");
@@ -132,6 +148,21 @@ fn main() {
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                             if let Ok(new_page) = WebViewBuilder::new()
                                 .with_bounds(bounds(0, TOOLBAR_HEIGHT, current.width, current.height.saturating_sub(TOOLBAR_HEIGHT)))
+                                .with_download_started_handler({
+                                    let download_proxy = proxy.clone();
+                                    move |url, path| {
+                                        let message = serde_json::json!({"cmd":"download-started","url":url,"path":path.to_string_lossy()}).to_string();
+                                        let _ = download_proxy.send_event(BrowserEvent::Command(message));
+                                        true
+                                    }
+                                })
+                                .with_download_completed_handler({
+                                    let download_proxy = proxy.clone();
+                                    move |url, path, success| {
+                                        let message = serde_json::json!({"cmd":"download-finished","url":url,"path":path.map(|p| p.to_string_lossy().to_string()),"success":success}).to_string();
+                                        let _ = download_proxy.send_event(BrowserEvent::Command(message));
+                                    }
+                                })
                                 .with_url("https://www.google.com")
                                 .build_as_child(&window)
                             {
@@ -176,6 +207,30 @@ fn main() {
                                     let _ = ui.evaluate_script(&script);
                                 }
                             }
+                        }
+                        "download-started" => {
+                            let url = command["url"].as_str().unwrap_or("");
+                            let path = command["path"].as_str().unwrap_or("");
+                            let _ = downloads::started(url, path);
+                            let data = downloads::load();
+                            if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyDownloads({json});")); }
+                        }
+                        "download-finished" => {
+                            let url = command["url"].as_str().unwrap_or("");
+                            let path = command["path"].as_str();
+                            let success = command["success"].as_bool().unwrap_or(false);
+                            let _ = downloads::finished(url, path, success);
+                            let data = downloads::load();
+                            if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyDownloads({json});")); }
+                        }
+                        "load-downloads" => {
+                            let data = downloads::load();
+                            if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyDownloads({json});")); }
+                        }
+                        "clear-downloads" => {
+                            let _ = downloads::clear();
+                            let data = downloads::load();
+                            if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyDownloads({json});")); }
                         }
                         "load-browser-data" => {
                             let data = browser_data::load();
