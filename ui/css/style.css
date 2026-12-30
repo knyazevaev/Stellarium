@@ -52,7 +52,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #browser-chrome{height:132px;background:var(--bg);border-bottom:1px solid var(--line)}
 .topbar{height:57px;display:flex;align-items:center;gap:13px;padding:0 17px;background:var(--surface);border-bottom:1px solid var(--line)}
 .brand{font-size:12px;white-space:nowrap}.brand .brand-mark{font-size:17px}
-.tabs{display:flex;align-items:center;gap:5px;flex:1;min-width:0;height:100%;overflow:hidden}
+.tabs{display:flex;align-items:center;gap:5px;flex:1;min-width:0;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .tab{display:flex;align-items:center;gap:9px;width:clamp(125px,15vw,205px);min-width:90px;height:37px;padding:0 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);text-align:left}
 .tab.active{background:var(--surface-3);border-color:var(--line);color:var(--text)}
 .tab-favicon{color:var(--accent)}.tab-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.tab-close{font-size:16px;opacity:.5}.tab:hover .tab-close{opacity:1}
