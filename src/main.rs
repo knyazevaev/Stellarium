@@ -264,6 +264,10 @@ fn main() {
                             let data = downloads::load();
                             if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyDownloads({json});")); }
                         }
+                        "open-downloads-folder" => {
+                            #[cfg(target_os = "windows")]
+                            { let _ = std::process::Command::new("explorer.exe").arg("shell:Downloads").spawn(); }
+                        }
                         "clear-downloads" => {
                             let _ = downloads::clear();
                             let data = downloads::load();
