@@ -1,17 +1,21 @@
 # STELARIUM
 
-STELARIUM is a privacy-first Windows browser prototype built with Rust, Tao and Wry (Microsoft Edge WebView2, based on Chromium).
+STELARIUM is a privacy-first Windows browser built with a Rust host (Tao + Wry) and Microsoft Edge WebView2, which uses Chromium.
 
 ## Current foundation
 
 - First-run setup with dark, light and system themes.
-- Accent color selection.
-- Search engine selection (Google, DuckDuckGo, Bing).
-- Settings screen with appearance, startup, search, privacy and performance sections.
-- Preferences are stored locally in the browser UI profile.
+- Accent color selection and search engine selection (Google, DuckDuckGo, Bing).
+- Settings screen for appearance, startup, search, privacy and performance.
+- Preferences are read, validated and persisted by the Rust host in the user's local application configuration directory.
+- Native tab manager: create, switch and close tabs, each with its own WebView surface.
+- Rust owns navigation commands, active-tab state, window layout and preference persistence.
+- JavaScript is limited to rendering the browser chrome and forwarding UI actions over IPC; CSS handles presentation.
 - No usage telemetry or automatic crash-report uploads.
-- Native browser shell and address bar with back, forward, reload and home commands.
-- Rust host controls the page surface and the full-window setup/settings surface.
+
+## Architecture direction
+
+The browser core is intentionally Rust-first. Browser state and feature logic belong in Rust modules; the web UI is a presentation layer, not the source of truth. The current tabs are separate WebView instances, but this is not yet a hardened multi-process browser architecture.
 
 ## Build
 
@@ -38,11 +42,11 @@ GitHub Actions builds `Stelarium.exe` for Windows and uploads it as an artifact.
 
 - Do not commit API keys, passwords, cookies or browser profiles.
 - No hidden telemetry, analytics beacons or automatic diagnostic uploads.
-- The current prototype does not yet include a password manager. Do not use it to store important passwords.
+- The current prototype does not include a password manager. Do not use it to store important passwords.
 - Downloaded executables should be built from source and checked before use.
 
 ## Roadmap
 
-The current branch is the UI and host foundation, not a feature-complete browser. Real multi-process tabs, session restore, history, bookmarks, downloads, site permissions, sleeping tabs, workspaces, extension support and encrypted password storage still need separate implementation and tests.
+The current branch is an actively developed browser foundation, not yet a feature-complete replacement for Axiom. Session restore, history, bookmarks, downloads management, site permissions, sleeping tabs, workspaces, extension support and encrypted password storage still need separate implementation and tests.
 
 Chrome Web Store extension compatibility is not provided automatically by WebView2. It needs a dedicated extension architecture and must not be presented as working until verified.
