@@ -343,7 +343,14 @@ fn main() {
                                 let _ = browser_data::record_visit(url);
                                 let tab_index = command["id"].as_u64().and_then(|id| tab_ids.iter().position(|tab_id| *tab_id == id));
                                 if let Some(index) = tab_index {
+                                    let previous_url = tab_urls[index].clone();
+                                    pinned_tabs::rename_url(&previous_url, url);
+                                    tab_groups::rename_url(&previous_url, url);
                                     tab_urls[index] = url.to_string();
+                                    let pinned = pinned_tabs::load();
+                                    if let Ok(json) = serde_json::to_string(&pinned) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyPinnedTabs({json});")); }
+                                    let groups = tab_groups::load();
+                                    if let Ok(json) = serde_json::to_string(&groups) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyTabGroups({json});")); }
                                     let _ = session::save(&tab_urls, active_tab);
                                     let tabs_script = format!("window.__stelariumSetTabs({}, {}, {}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_ids).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_titles).unwrap_or_else(|_| "[]".into()));
                                     let _ = ui.evaluate_script(&tabs_script);
@@ -456,6 +463,9 @@ fn main() {
                             if let Some(value) = command["url"].as_str() {
                                 let value = value.trim();
                                 if value.starts_with("https://") || value.starts_with("http://") {
+                                    let previous_url = tab_urls[active_tab].clone();
+                                    pinned_tabs::rename_url(&previous_url, value);
+                                    tab_groups::rename_url(&previous_url, value);
                                     let _ = pages[active_tab].load_url(value);
                                     tab_urls[active_tab] = value.to_string();
                                     let _ = session::save(&tab_urls, active_tab);
@@ -486,7 +496,7 @@ fn main() {
                         "forward" => { let _ = pages[active_tab].evaluate_script("history.forward();"); }
                         "reload" => { let _ = pages[active_tab].reload(); }
                         "print" => { let _ = pages[active_tab].print(); }
-                        "home" => { let _ = pages[active_tab].load_url("https://www.google.com"); tab_urls[active_tab] = "https://www.google.com".into(); let _ = session::save(&tab_urls, active_tab); let _ = browser_data::record_visit("https://www.google.com"); }
+                        "home" => { let previous_url = tab_urls[active_tab].clone(); pinned_tabs::rename_url(&previous_url, "https://www.google.com"); tab_groups::rename_url(&previous_url, "https://www.google.com"); let _ = pages[active_tab].load_url("https://www.google.com"); tab_urls[active_tab] = "https://www.google.com".into(); let _ = session::save(&tab_urls, active_tab); let _ = browser_data::record_visit("https://www.google.com"); }
                         "expand-ui" => {
                             expanded = true;
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
