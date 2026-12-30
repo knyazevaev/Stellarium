@@ -75,3 +75,17 @@ pub fn assign(url: &str, name: Option<&str>) -> io::Result<Vec<TabGroup>> {
     save(&groups)?;
     Ok(groups)
 }
+
+pub fn rename_url(old: &str, new: &str) {
+    if old == new || !(new.starts_with("https://") || new.starts_with("http://")) || new.len() > 4096 { return; }
+    let mut groups = load();
+    let mut changed = false;
+    for group in &mut groups {
+        if let Some(index) = group.urls.iter().position(|item| item == old) {
+            group.urls.remove(index);
+            if !group.urls.iter().any(|item| item == new) { group.urls.push(new.to_string()); }
+            changed = true;
+        }
+    }
+    if changed { let _ = save(&groups); }
+}
