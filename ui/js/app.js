@@ -166,7 +166,7 @@ $("#tabs").addEventListener("contextmenu", event => {
   closeTabContextMenu();
   const index = Number(tab.dataset.tabIndex);
   const url = tabsModel.urls[index];
-  if (!url || !/^https?:\\/\\//i.test(url)) return;
+  if (!url || !/^https?:\/\//i.test(url)) return;
   const isPinned = pinnedTabUrls.includes(url);
   const currentGroup = tabGroups.find(group => group.urls.includes(url));
   const menu = document.createElement("div");
