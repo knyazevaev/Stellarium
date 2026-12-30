@@ -79,7 +79,9 @@ function navigate(value) {
   $("#address").value = url;
   sendCommand({ cmd: "navigate", url });
 }
+let tabsModel = { count: 0, active: 0, urls: [], ids: [], titles: [] };
 function renderTabs(count, active, urls = [], ids = [], titles = []) {
+  tabsModel = { count, active, urls, ids, titles };
   const tabs = $("#tabs");
   tabs.innerHTML = Array.from({ length: count }, (_, index) => {
     let label = "Новая вкладка";
@@ -88,10 +90,14 @@ function renderTabs(count, active, urls = [], ids = [], titles = []) {
     const id = ids[index] ?? index;
     return `<button class="tab ${index === active ? "active" : ""}" data-tab-index="${index}" data-tab-id="${id}" title="${escapeHtml(label)}"><span class="tab-favicon">✦</span><span class="tab-title">${escapeHtml(label)}</span><span class="tab-close" data-close-index="${index}" title="Закрыть вкладку">×</span></button>`;
   }).join("");
+  renderTabSearch();
 }
 window.__stelariumSetTabs = renderTabs;
 window.__stelariumSetTabTitle = (id, title) => { const tab = $("[data-tab-id]").find(node => Number(node.dataset.tabId) === Number(id)); if (tab) { const label = tab.querySelector(".tab-title"); if (label) label.textContent = title || "Новая вкладка"; tab.title = title || "Новая вкладка"; } };
 window.__stelariumSetAddress = (url) => { if ($("#address")) $("#address").value = url || ""; };
+$("#tab-search-query").addEventListener("input", renderTabSearch);
+$("#tab-search-panel").addEventListener("click", event => { const result = event.target.closest("[data-tab-search-index]"); if (result) { sendCommand({cmd:"switch-tab",index:Number(result.dataset.tabSearchIndex)}); closeTabSearch(); } });
+$("#search-tabs").addEventListener("click", () => $("#tab-search-panel").hidden ? openTabSearch() : closeTabSearch());
 $("#tabs").addEventListener("click", event => {
   const close = event.target.closest("[data-close-index]");
   if (close) {
@@ -215,12 +221,14 @@ $(".address-action").addEventListener("click", () => {
 
 window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
+  if (event.key === "Escape" && !$("#tab-search-panel").hidden) { closeTabSearch(); return; }
   if (event.ctrlKey && key === "t") { event.preventDefault(); sendCommand({ cmd: "new-tab" }); }
   else if (event.ctrlKey && key === "w") { event.preventDefault(); sendCommand({ cmd: "close-tab" }); }
   else if (event.ctrlKey && key === "l") { event.preventDefault(); $("#address").focus(); $("#address").select(); }
   else if (event.ctrlKey && key === "r") { event.preventDefault(); sendCommand({ cmd: "reload" }); }
   else if (event.ctrlKey && key === "h") { event.preventDefault(); openSettings("history"); }
   else if (event.ctrlKey && key === "f") { event.preventDefault(); openFind(); }
+  else if (event.ctrlKey && event.shiftKey && key === "a") { event.preventDefault(); openTabSearch(); }
   else if (event.ctrlKey && key === "d") { event.preventDefault(); $(".address-action").click(); }
   else if (event.altKey && key === "arrowleft") { event.preventDefault(); sendCommand({ cmd: "back" }); }
   else if (event.altKey && key === "arrowright") { event.preventDefault(); sendCommand({ cmd: "forward" }); }
