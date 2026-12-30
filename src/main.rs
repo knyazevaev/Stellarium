@@ -3,6 +3,7 @@ mod browser_data;
 mod session;
 mod downloads;
 mod pinned_tabs;
+mod tab_groups;
 
 use tao::{
     event::{Event, WindowEvent},
@@ -392,6 +393,33 @@ fn main() {
                             let _ = browser_data::clear_history();
                             let data = browser_data::load();
                             if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyBrowserData({json});")); }
+                        }
+                        "load-tab-groups" => {
+                            let groups = tab_groups::load();
+                            if let Ok(json) = serde_json::to_string(&groups) {
+                                let _ = ui.evaluate_script(&format!("window.__stelariumApplyTabGroups({json});"));
+                            }
+                        }
+                        "create-tab-group" => {
+                            let name = command["name"].as_str().unwrap_or("");
+                            let color = command["color"].as_str().unwrap_or("#a78bfa");
+                            if let Ok(groups) = tab_groups::create(name, color) {
+                                if let Ok(json) = serde_json::to_string(&groups) {
+                                    let _ = ui.evaluate_script(&format!("window.__stelariumApplyTabGroups({json});"));
+                                }
+                            } else {
+                                let _ = ui.evaluate_script("window.__stelariumToast('Не удалось создать группу. Проверьте название и лимит групп.');");
+                            }
+                        }
+                        "assign-tab-group" => {
+                            if let Some(url) = command["url"].as_str() {
+                                let name = command["name"].as_str();
+                                if let Ok(groups) = tab_groups::assign(url, name) {
+                                    if let Ok(json) = serde_json::to_string(&groups) {
+                                        let _ = ui.evaluate_script(&format!("window.__stelariumApplyTabGroups({json});"));
+                                    }
+                                }
+                            }
                         }
                         "set-pinned-tab" => {
                             if let Some(url) = command["url"].as_str() {
