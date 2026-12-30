@@ -17,6 +17,8 @@ STELARIUM is a privacy-first Windows browser built with a Rust host (Tao + Wry) 
 - Website permission requests are denied by default until a per-site permission manager is implemented.
 - The native window is branded consistently as STELARIUM rather than adopting the active website's title.
 - Find-in-page panel with Ctrl+F, Enter / Shift+Enter navigation, and Escape to close.
+- Page zoom controls (Ctrl++, Ctrl+-, Ctrl+0) with per-site levels persisted locally and restored when a site is reopened.
+- Axiom-derived ad-blocking domain resolver and Brave adblock engine dependency are present as a foundation; request interception and filter lists are not yet enabled.
 - Searchable tab switcher (Ctrl+Shift+A) filters by page title or URL and jumps to the selected tab.
 - Bookmark button toggles saved state and stores the page title instead of only its URL.
 - Visit history (bounded to 5,000 entries) and bookmarks are stored locally by a dedicated Rust data module.
