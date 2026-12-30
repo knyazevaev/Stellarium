@@ -403,7 +403,10 @@ fn main() {
                         "create-tab-group" => {
                             let name = command["name"].as_str().unwrap_or("");
                             let color = command["color"].as_str().unwrap_or("#a78bfa");
-                            if let Ok(groups) = tab_groups::create(name, color) {
+                            if let Ok(mut groups) = tab_groups::create(name, color) {
+                                if let Some(url) = command["url"].as_str() {
+                                    if let Ok(updated) = tab_groups::assign(url, Some(name)) { groups = updated; }
+                                }
                                 if let Ok(json) = serde_json::to_string(&groups) {
                                     let _ = ui.evaluate_script(&format!("window.__stelariumApplyTabGroups({json});"));
                                 }
