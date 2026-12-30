@@ -154,6 +154,7 @@ fn main() {
                             let _ = ui.evaluate_script(&format!("window.__stelariumSetAddress({active_url});"));
                         }
                         "new-tab" => {
+                            if pages.len() < 30 {
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                             if let Ok(new_page) = WebViewBuilder::new()
                                 .with_bounds(bounds(0, TOOLBAR_HEIGHT, current.width, current.height.saturating_sub(TOOLBAR_HEIGHT)))
@@ -194,6 +195,7 @@ fn main() {
                                 let _ = ui.evaluate_script(&script);
                                 let active_url = serde_json::to_string(&tab_urls[active_tab]).unwrap_or_else(|_| "\"\"".into());
                                 let _ = ui.evaluate_script(&format!("window.__stelariumSetAddress({active_url});"));
+                            }
                             }
                         }
                         "switch-tab" => {
