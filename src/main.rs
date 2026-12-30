@@ -93,8 +93,12 @@ fn main() {
     // Restore the last browsing session from the local application data directory.
     let restored = session::load();
     let mut tab_urls = restored.tabs;
+    let mut tab_ids: Vec<u64> = (0..tab_urls.len() as u64).collect();
+    let mut tab_titles = vec![String::new(); tab_urls.len()];
+    let mut next_tab_id = tab_ids.len() as u64;
     let mut pages = Vec::with_capacity(tab_urls.len());
-    for url in &tab_urls {
+    for (tab_index, url) in tab_urls.iter().enumerate() {
+        let tab_id = tab_ids[tab_index];
         let page = WebViewBuilder::new()
             .with_bounds(bounds(0, 0, size.width, size.height))
             .with_download_started_handler({
@@ -119,6 +123,13 @@ fn main() {
                         let message = serde_json::json!({"cmd":"page-loaded","url":url}).to_string();
                         let _ = page_proxy.send_event(BrowserEvent::Command(message));
                     }
+                }
+            })
+            .with_document_title_changed_handler({
+                let title_proxy = proxy.clone();
+                move |title| {
+                    let message = serde_json::json!({"cmd":"page-title","id":tab_id,"title":title}).to_string();
+                    let _ = title_proxy.send_event(BrowserEvent::Command(message));
                 }
             })
             .with_url(url)
@@ -148,7 +159,7 @@ fn main() {
                 if let Ok(command) = serde_json::from_str::<serde_json::Value>(&message) {
                     match command["cmd"].as_str().unwrap_or("") {
                         "sync-tabs" => {
-                            let script = format!("window.__stelariumSetTabs({}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()));
+                            let script = format!("window.__stelariumSetTabs({}, {}, {}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_ids).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_titles).unwrap_or_else(|_| "[]".into()));
                             let _ = ui.evaluate_script(&script);
                             let active_url = serde_json::to_string(&tab_urls[active_tab]).unwrap_or_else(|_| "\"\"".into());
                             let _ = ui.evaluate_script(&format!("window.__stelariumSetAddress({active_url});"));
@@ -182,11 +193,22 @@ fn main() {
                                         }
                                     }
                                 })
+                                .with_document_title_changed_handler({
+                                    let title_proxy = proxy.clone();
+                                    let tab_id = next_tab_id;
+                                    move |title| {
+                                        let message = serde_json::json!({"cmd":"page-title","id":tab_id,"title":title}).to_string();
+                                        let _ = title_proxy.send_event(BrowserEvent::Command(message));
+                                    }
+                                })
                                 .with_url("https://www.google.com")
                                 .build_as_child(&window)
                             {
                                 pages.push(new_page);
                                 tab_urls.push("https://www.google.com".into());
+                                tab_ids.push(next_tab_id);
+                                next_tab_id = next_tab_id.saturating_add(1);
+                                tab_titles.push(String::new());
                                 raise_ui_above_pages(&ui);
                                 active_tab = pages.len() - 1;
                                 let _ = session::save(&tab_urls, active_tab);
@@ -205,7 +227,7 @@ fn main() {
                                     let _ = session::save(&tab_urls, active_tab);
                                     let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                                     apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
-                                    let script = format!("window.__stelariumSetTabs({}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()));
+                                    let script = format!("window.__stelariumSetTabs({}, {}, {}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_ids).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_titles).unwrap_or_else(|_| "[]".into()));
                                     let _ = ui.evaluate_script(&script);
                                     let active_url = serde_json::to_string(&tab_urls[active_tab]).unwrap_or_else(|_| "\"\"".into());
                                     let _ = ui.evaluate_script(&format!("window.__stelariumSetAddress({active_url});"));
@@ -218,6 +240,8 @@ fn main() {
                                 if index < pages.len() {
                                     pages.remove(index);
                                     tab_urls.remove(index);
+                                    tab_ids.remove(index);
+                                    tab_titles.remove(index);
                                     if active_tab >= pages.len() { active_tab = pages.len() - 1; }
                                     else if index < active_tab { active_tab -= 1; }
                                     let _ = session::save(&tab_urls, active_tab);
@@ -245,13 +269,23 @@ fn main() {
                             let data = downloads::load();
                             if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyDownloads({json});")); }
                         }
+                        "page-title" => {
+                            if let (Some(id), Some(title)) = (command["id"].as_u64(), command["title"].as_str()) {
+                                if let Some(index) = tab_ids.iter().position(|tab_id| *tab_id == id) {
+                                    let safe_title: String = title.chars().filter(|c| !c.is_control()).take(120).collect();
+                                    tab_titles[index] = safe_title.clone();
+                                    let title_json = serde_json::to_string(&safe_title).unwrap_or_else(|_| "\"\"".into());
+                                    let _ = ui.evaluate_script(&format!("window.__stelariumSetTabTitle({id}, {title_json});"));
+                                }
+                            }
+                        }
                         "page-loaded" => {
                             if let Some(url) = command["url"].as_str() {
                                 let _ = browser_data::record_visit(url);
                                 if let Some(index) = pages.iter().position(|page| page.url().map(|current| current == url).unwrap_or(false)) {
                                     tab_urls[index] = url.to_string();
                                     let _ = session::save(&tab_urls, active_tab);
-                                    let tabs_script = format!("window.__stelariumSetTabs({}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()));
+                                    let tabs_script = format!("window.__stelariumSetTabs({}, {}, {}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_ids).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_titles).unwrap_or_else(|_| "[]".into()));
                                     let _ = ui.evaluate_script(&tabs_script);
                                     if index == active_tab {
                                         let active_url = serde_json::to_string(url).unwrap_or_else(|_| "\"\"".into());
