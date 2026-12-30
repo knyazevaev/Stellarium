@@ -97,6 +97,10 @@ $("#tabs").addEventListener("click", event => {
   if (tab) sendCommand({ cmd: "switch-tab", index: Number(tab.dataset.tabIndex) });
 });
 
+let browserData = { history: [], bookmarks: [] };
+function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
+function formatVisitTime(timestamp) { return new Date(timestamp * 1000).toLocaleString(); }
+window.__stelariumApplyBrowserData = (data) => { browserData = data || { history: [], bookmarks: [] }; if (!$("#settings-screen").hidden && ["history", "bookmarks"].includes(prefs.lastSettingsTab)) renderSettings(prefs.lastSettingsTab); };
 function openSettings(tab = "appearance") {
   $("#browser-chrome").hidden = true;
   $("#setup").hidden = true;
@@ -113,14 +117,16 @@ function renderSettings(tab) {
   prefs.lastSettingsTab = tab;
   savePreferences();
   applyPreferences();
-  const titles = { appearance: "Внешний вид", startup: "При запуске", search: "Поиск", privacy: "Приватность", performance: "Производительность" };
+  const titles = { appearance: "Внешний вид", startup: "При запуске", search: "Поиск", privacy: "Приватность", performance: "Производительность", history: "История", bookmarks: "Закладки" };
   $("#settings-title").textContent = titles[tab] || "Настройки";
   const themeOptions = `<div class="setting-section"><h3>Тема оформления</h3><p>Выберите оформление интерфейса STELARIUM.</p><div class="setting-row"><div><div class="setting-row-title">Цветовая схема</div><div class="setting-row-desc">Можно использовать системную тему Windows</div></div><select id="settings-theme" class="setting-select"><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="system">Системная</option></select></div><div class="setting-row"><div><div class="setting-row-title">Акцентный цвет</div><div class="setting-row-desc">Цвет активных элементов и выделения</div></div><div class="setting-colors">${["#a78bfa","#78a9ff","#64c9ad","#f0a36d","#e58aaa"].map(c=>`<button class="setting-color ${prefs.accent===c?"active":""}" data-setting-accent="${c}" style="--swatch:${c}" aria-label="Цвет ${c}"></button>`).join("")}</div></div></div><div class="setting-section"><h3>Интерфейс</h3><p>Настройки плотности и поведения элементов управления.</p><div class="empty-feature">Дополнительные параметры компактности, размеров вкладок и расположения панелей добавляются по мере развития браузера.</div></div>`;
   const searchOptions = `<div class="setting-section"><h3>Поисковая система</h3><p>Выберите сервис для запросов из адресной строки.</p><div class="setting-row"><div><div class="setting-row-title">Поиск по умолчанию</div><div class="setting-row-desc">Изменение применяется сразу</div></div><select id="settings-engine" class="setting-select"><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option></select></div></div>`;
   const startupOptions = `<div class="setting-section"><h3>Запуск браузера</h3><p>Поведение при открытии STELARIUM.</p><div class="empty-feature">Восстановление сессии, закреплённые вкладки и несколько рабочих пространств появятся в следующих этапах. Сейчас браузер открывает стартовую страницу.</div></div>`;
   const privacyOptions = `<div class="setting-section"><h3>Приватность и данные</h3><p>Принципы работы STELARIUM.</p><div class="setting-row"><div><div class="setting-row-title">Телеметрия</div><div class="setting-row-desc">Сбор статистики использования отключён.</div></div><span class="status-dot"></span></div><div class="setting-row"><div><div class="setting-row-title">Отправка отчётов об ошибках</div><div class="setting-row-desc">Отчёты автоматически никуда не отправляются.</div></div><span class="status-dot"></span></div><div class="empty-feature">Менеджер паролей и управление разрешениями сайтов ещё не подключены. Не сохраняйте важные пароли в этой ранней сборке.</div></div>`;
+  const historyOptions = '<div class="setting-section"><div class="setting-section-head"><div><h3>Недавно посещённые</h3><p>История хранится локально на этом устройстве.</p></div><button class="subtle-btn" id="clear-history">Очистить историю</button></div>' + (browserData.history.length ? '<div class="data-list">' + browserData.history.map(item => '<button class="data-item" data-open-url="' + escapeHtml(item.url) + '"><span class="data-item-main"><b>' + escapeHtml(item.url) + '</b><small>' + formatVisitTime(item.visitedAt) + '</small></span><span class="data-item-arrow">↗</span></button>').join('') + '</div>' : '<div class="empty-feature">История пока пуста. Посещённые сайты появятся здесь.</div>') + '</div>';
+  const bookmarkOptions = '<div class="setting-section"><h3>Ваши закладки</h3><p>Сохранённые страницы доступны между запусками браузера.</p>' + (browserData.bookmarks.length ? '<div class="data-list">' + browserData.bookmarks.map(item => '<div class="data-item"><button class="data-item-open" data-open-url="' + escapeHtml(item.url) + '"><b>' + escapeHtml(item.title) + '</b><small>' + escapeHtml(item.url) + '</small></button><button class="remove-bookmark" data-remove-url="' + escapeHtml(item.url) + '" title="Удалить закладку">×</button></div>').join('') + '</div>' : '<div class="empty-feature">Закладок пока нет. Нажмите ☆ рядом с адресной строкой, чтобы сохранить страницу.</div>') + '</div>';
   const performanceOptions = `<div class="setting-section"><h3>Производительность</h3><p>Цель проекта — быстрый запуск, плавный интерфейс и умеренное потребление памяти.</p><div class="empty-feature">Управление спящими вкладками, аппаратным ускорением и лимитами фоновых процессов ещё не реализовано. Мы не показываем фиктивные переключатели, которые пока ничего не меняют.</div></div>`;
-  $("#settings-content").innerHTML = ({ appearance: themeOptions, search: searchOptions, startup: startupOptions, privacy: privacyOptions, performance: performanceOptions })[tab] || themeOptions;
+  $("#settings-content").innerHTML = ({ appearance: themeOptions, search: searchOptions, startup: startupOptions, privacy: privacyOptions, performance: performanceOptions, history: historyOptions, bookmarks: bookmarkOptions })[tab] || themeOptions;
   const theme = $("#settings-theme");
   if (theme) { theme.value = prefs.theme; theme.addEventListener("change", e => setTheme(e.target.value)); }
   const engine = $("#settings-engine");
@@ -163,11 +169,26 @@ $("#home").addEventListener("click", () => { $("#address").value = ""; sendComma
 $("#add-tab").addEventListener("click", () => { $("#address").value = ""; sendCommand({ cmd: "new-tab" }); });
 $("#gemini").addEventListener("click", () => toast("AI-панель пока не подключена."));
 $("#downloads").addEventListener("click", () => toast("Менеджер загрузок пока не подключён."));
-$("#menu").addEventListener("click", () => openSettings());
+$("#menu").addEventListener("click", () => openSettings("history"));
 
 applyPreferences();
 sendCommand({ cmd: "sync-tabs" });
 sendCommand({ cmd: "load-preferences" });
+sendCommand({ cmd: "load-browser-data" });
 window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => {
   if (prefs.theme === "system") applyPreferences();
+});
+
+$("#settings-content").addEventListener("click", event => {
+  const open = event.target.closest("[data-open-url]");
+  if (open) { closeSettings(); navigate(open.dataset.openUrl); return; }
+  const remove = event.target.closest("[data-remove-url]");
+  if (remove) { sendCommand({ cmd: "remove-bookmark", url: remove.dataset.removeUrl }); return; }
+  if (event.target.closest("#clear-history")) sendCommand({ cmd: "clear-history" });
+});
+$(".address-action").addEventListener("click", () => {
+  const url = $("#address").value.trim();
+  if (!/^https?:\/\//i.test(url)) { toast("Сначала откройте страницу, которую хотите сохранить."); return; }
+  sendCommand({ cmd: "add-bookmark", url, title: url });
+  toast("Страница добавлена в закладки.");
 });
