@@ -22,6 +22,9 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
 
+      - name: Validate browser UI JavaScript
+        run: node --check ui/js/app.js
+
       - name: Build STELARIUM
         run: cargo build --release
 
