@@ -25,6 +25,28 @@ fn bounds(x: u32, y: u32, width: u32, height: u32) -> Rect {
     }
 }
 
+#[cfg(target_os = "windows")]
+fn raise_ui_above_pages(ui: &wry::WebView) {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SetWindowPos, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    };
+    use wry::WebViewExtWindows;
+
+    // New child WebViews are created above existing children. Keep browser chrome
+    // above page surfaces so the toolbar and tab strip remain interactive.
+    unsafe {
+        let _ = SetWindowPos(
+            ui.hwnd(),
+            Some(HWND_TOP),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
+        );
+    }
+}
+
 fn apply_layout(
     pages: &[wry::WebView],
     active_tab: usize,
@@ -106,6 +128,7 @@ fn main() {
                                 .build_as_child(&window)
                             {
                                 pages.push(new_page);
+                                raise_ui_above_pages(&ui);
                                 active_tab = pages.len() - 1;
                                 apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
                                 let script = format!("window.__stelariumSetTabs({}, {});", pages.len(), active_tab);
