@@ -6,6 +6,7 @@ mod pinned_tabs;
 mod tab_groups;
 mod tracking_params;
 mod adblock;
+mod site_zoom;
 
 use tao::{
     event::{Event, WindowEvent},
@@ -123,6 +124,8 @@ fn main() {
     let mut tab_ids: Vec<u64> = (0..tab_urls.len() as u64).collect();
     let mut tab_titles = vec![String::new(); tab_urls.len()];
     let mut next_tab_id = tab_ids.len() as u64;
+    let mut site_zooms = site_zoom::SiteZoom::load();
+    let mut tab_zooms = Vec::with_capacity(tab_urls.len());
     let mut pages = Vec::with_capacity(tab_urls.len());
     for (tab_index, url) in tab_urls.iter().enumerate() {
         let tab_id = tab_ids[tab_index];
@@ -177,10 +180,12 @@ fn main() {
             .with_url(url)
             .build_as_child(&window)
             .expect("Не удалось восстановить вкладку Chromium");
+        let zoom = site_zooms.get(url);
+        set_page_zoom(&page, zoom);
+        tab_zooms.push(zoom);
         pages.push(page);
     }
     let mut active_tab = restored.active_tab.min(pages.len().saturating_sub(1));
-    let mut tab_zooms = vec![1.0_f64; pages.len()];
 
     let ui_proxy = proxy.clone();
     let ui = WebViewBuilder::new()
@@ -267,8 +272,10 @@ fn main() {
                                 .with_url(&new_url)
                                 .build_as_child(&window)
                             {
+                                let zoom = site_zooms.get(&new_url);
+                                set_page_zoom(&new_page, zoom);
                                 pages.push(new_page);
-                                tab_zooms.push(1.0);
+                                tab_zooms.push(zoom);
                                 tab_urls.push(new_url);
                                 tab_ids.push(next_tab_id);
                                 next_tab_id = next_tab_id.saturating_add(1);
@@ -361,6 +368,9 @@ fn main() {
                                     pinned_tabs::rename_url(&previous_url, url);
                                     tab_groups::rename_url(&previous_url, url);
                                     tab_urls[index] = url.to_string();
+                                    let zoom = site_zooms.get(url);
+                                    tab_zooms[index] = zoom;
+                                    set_page_zoom(&pages[index], zoom);
                                     let pinned = pinned_tabs::load();
                                     if let Ok(json) = serde_json::to_string(&pinned) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyPinnedTabs({json});")); }
                                     let groups = tab_groups::load();
@@ -522,6 +532,8 @@ fn main() {
                                 };
                                 tab_zooms[active_tab] = next;
                                 set_page_zoom(&pages[active_tab], next);
+                                let _ = site_zooms.set(&tab_urls[active_tab], next);
+                                let _ = site_zooms.save();
                                 let percent = (next * 100.0).round() as u32;
                                 let _ = ui.evaluate_script(&format!("window.__stelariumSetZoom({percent});"));
                             }
