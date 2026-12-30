@@ -5,7 +5,7 @@ STELARIUM is a privacy-first Windows browser built with a Rust host (Tao + Wry) 
 ## Current foundation (0.5.0)
 
 - First-run setup with dark, light and system themes.
-- Accent color selection and search engine selection (DuckDuckGo, Google, Bing); DuckDuckGo is the initial default.
+- Accent color selection and search engine selection (DuckDuckGo, Google, Bing, Yandex, Brave Search, Startpage and Ecosia); DuckDuckGo is the initial default.
 - Redesigned browser chrome and settings layout with an Axiom-inspired visual language: refined tab strip, address bar, sidebar navigation, layered settings cards and animated transitions.
 - Settings screen for appearance, startup, search, privacy and performance, with configurable UI density and motion controls.
 - Preferences are read, validated and persisted by the Rust host in the user's local application configuration directory.
