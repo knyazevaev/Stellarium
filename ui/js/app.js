@@ -81,6 +81,7 @@ function navigate(value) {
 }
 let tabsModel = { count: 0, active: 0, urls: [], ids: [], titles: [] };
 let pinnedTabUrls = [];
+let tabGroups = [];
 function renderTabs(count, active, urls = [], ids = [], titles = []) {
   tabsModel = { count, active, urls, ids, titles };
   const tabs = $("#tabs");
@@ -90,7 +91,9 @@ function renderTabs(count, active, urls = [], ids = [], titles = []) {
     try { label = new URL(urls[index]).hostname || label; } catch {}
     label = titles[index] || label;
     const id = ids[index] ?? index;
-    return `<button class="tab ${index === active ? "active" : ""} ${pinnedTabUrls.includes(urls[index]) ? "pinned" : ""}" data-tab-index="${index}" data-tab-id="${id}" title="${escapeHtml(label)}"><span class="tab-favicon">${pinnedTabUrls.includes(urls[index]) ? "◆" : "✦"}</span><span class="tab-title">${escapeHtml(label)}</span><span class="tab-close" data-close-index="${index}" title="Закрыть вкладку">×</span></button>`;
+    const group = tabGroups.find(item => item.urls.includes(urls[index]));
+    const groupDot = group ? `<span class="tab-group-dot" style="--group-color:${group.color}" title="${escapeHtml(group.name)}"></span>` : "";
+    return `<button class="tab ${index === active ? "active" : ""} ${pinnedTabUrls.includes(urls[index]) ? "pinned" : ""} ${group ? "in-group" : ""}" data-tab-index="${index}" data-tab-id="${id}" title="${escapeHtml(label)}">${groupDot}<span class="tab-favicon">${pinnedTabUrls.includes(urls[index]) ? "◆" : "✦"}</span><span class="tab-title">${escapeHtml(label)}</span><span class="tab-close" data-close-index="${index}" title="Закрыть вкладку">×</span></button>`;
   }).join("");
   renderTabSearch();
 }
@@ -118,6 +121,10 @@ function closeTabSearch() {
   $("#tab-search-panel").hidden = true;
   $("#tab-search-query").value = "";
 }
+window.__stelariumApplyTabGroups = (groups) => {
+  tabGroups = Array.isArray(groups) ? groups : [];
+  renderTabs(tabsModel.count, tabsModel.active, tabsModel.urls, tabsModel.ids, tabsModel.titles);
+};
 window.__stelariumApplyPinnedTabs = (urls) => {
   pinnedTabUrls = Array.isArray(urls) ? urls : [];
   renderTabs(tabsModel.count, tabsModel.active, tabsModel.urls, tabsModel.ids, tabsModel.titles);
@@ -161,6 +168,7 @@ $("#tabs").addEventListener("contextmenu", event => {
   const url = tabsModel.urls[index];
   if (!url || !/^https?:\\/\\//i.test(url)) return;
   const isPinned = pinnedTabUrls.includes(url);
+  const currentGroup = tabGroups.find(group => group.urls.includes(url));
   const menu = document.createElement("div");
   menu.className = "tab-context-menu";
   const action = document.createElement("button");
@@ -169,10 +177,45 @@ $("#tabs").addEventListener("contextmenu", event => {
     sendCommand({ cmd: "set-pinned-tab", url, pinned: !isPinned });
     closeTabContextMenu();
   });
+  menu.append(action);
+  const groupTitle = document.createElement("div");
+  groupTitle.className = "tab-context-label";
+  groupTitle.textContent = currentGroup ? "Группа: " + currentGroup.name : "Добавить в группу";
+  menu.append(groupTitle);
+  tabGroups.forEach(group => {
+    const item = document.createElement("button");
+    item.textContent = (currentGroup?.name === group.name ? "✓ " : "") + group.name;
+    item.addEventListener("click", () => {
+      sendCommand({ cmd: "assign-tab-group", url, name: group.name });
+      closeTabContextMenu();
+    });
+    menu.append(item);
+  });
+  if (currentGroup) {
+    const ungroup = document.createElement("button");
+    ungroup.textContent = "Убрать из группы";
+    ungroup.addEventListener("click", () => {
+      sendCommand({ cmd: "assign-tab-group", url, name: null });
+      closeTabContextMenu();
+    });
+    menu.append(ungroup);
+  }
+  const create = document.createElement("button");
+  create.textContent = "＋ Создать группу…";
+  create.addEventListener("click", () => {
+    closeTabContextMenu();
+    const name = window.prompt("Название группы вкладок:");
+    if (!name || !name.trim()) return;
+    const palette = ["#a78bfa", "#78a9ff", "#64c9ad", "#f0a36d", "#e58aaa", "#e5c76b"];
+    const color = palette[tabGroups.length % palette.length];
+    sendCommand({ cmd: "create-tab-group", name: name.trim(), color });
+    window.setTimeout(() => sendCommand({ cmd: "assign-tab-group", url, name: name.trim().slice(0, 32) }), 180);
+  });
+  menu.append(create);
   const close = document.createElement("button");
   close.textContent = "Закрыть вкладку";
   close.addEventListener("click", () => { sendCommand({ cmd: "close-tab", index }); closeTabContextMenu(); });
-  menu.append(action, close);
+  menu.append(close);
   document.body.appendChild(menu);
   const rect = menu.getBoundingClientRect();
   menu.style.left = Math.max(8, Math.min(event.clientX, window.innerWidth - rect.width - 8)) + "px";
@@ -182,6 +225,7 @@ $("#tabs").addEventListener("contextmenu", event => {
 document.addEventListener("pointerdown", event => { if (tabContextMenu && !tabContextMenu.contains(event.target)) closeTabContextMenu(); });
 window.addEventListener("keydown", event => { if (event.key === "Escape") closeTabContextMenu(); });
 sendCommand({ cmd: "load-pinned-tabs" });
+sendCommand({ cmd: "load-tab-groups" });
 
 let browserData = { history: [], bookmarks: [] };
 let downloadsData = { items: [] };
