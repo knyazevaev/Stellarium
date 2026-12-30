@@ -16,7 +16,7 @@ impl Default for Preferences {
         Self {
             theme: "dark".into(),
             accent: "#a78bfa".into(),
-            engine: "google".into(),
+            engine: "duckduckgo".into(),
             setup_done: false,
             last_settings_tab: "appearance".into(),
         }
@@ -31,10 +31,12 @@ fn preferences_path() -> io::Result<PathBuf> {
 
 pub fn load() -> Preferences {
     let Ok(path) = preferences_path() else { return Preferences::default() };
-    fs::read(path)
+    let mut preferences = fs::read(path)
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Preferences>(&bytes).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    if preferences.engine == "google" { preferences.engine = "duckduckgo".into(); }
+    preferences
 }
 
 pub fn save(preferences: &Preferences) -> io::Result<()> {
