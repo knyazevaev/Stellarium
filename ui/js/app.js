@@ -275,8 +275,8 @@ function renderSettings(tab) {
   const searchOptions = `<div class="setting-section"><h3>Поисковая система</h3><p>Выберите сервис для запросов из адресной строки.</p><div class="setting-row"><div><div class="setting-row-title">Поиск по умолчанию</div><div class="setting-row-desc">Изменение применяется сразу</div></div><select id="settings-engine" class="setting-select"><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option><option value="yandex">Яндекс</option><option value="brave">Brave Search</option><option value="startpage">Startpage</option><option value="ecosia">Ecosia</option></select></div></div>`;
   const startupOptions = `<div class="setting-section"><h3>Запуск браузера</h3><p>Поведение при открытии STELARIUM.</p><div class="empty-feature">Последние вкладки и активная вкладка автоматически восстанавливаются при следующем запуске. Сессия хранится локально на этом устройстве. Закреплённые вкладки и рабочие пространства будут добавлены отдельно.</div></div>`;
   const privacyOptions = `<div class="setting-section"><h3>Приватность и данные</h3><p>Принципы работы STELARIUM.</p><div class="setting-row"><div><div class="setting-row-title">Телеметрия</div><div class="setting-row-desc">Сбор статистики использования отключён.</div></div><span class="status-dot"></span></div><div class="setting-row"><div><div class="setting-row-title">Отправка отчётов об ошибках</div><div class="setting-row-desc">Отчёты автоматически никуда не отправляются.</div></div><span class="status-dot"></span></div><div class="empty-feature">Запросы сайтов на доступ к камере, микрофону, геолокации и другим разрешениям сейчас автоматически отклоняются. Это безопасное поведение по умолчанию; управление разрешениями для отдельных сайтов появится позже. Менеджер паролей ещё не подключён — не сохраняйте важные пароли в этой ранней сборке.</div></div>`;
-  const historyOptions = '<div class="setting-section"><div class="setting-section-head"><div><h3>Недавно посещённые</h3><p>История хранится локально на этом устройстве.</p></div><button class="subtle-btn" id="clear-history">Очистить историю</button></div>' + (browserData.history.length ? '<div class="data-list">' + browserData.history.map(item => '<button class="data-item" data-open-url="' + escapeHtml(item.url) + '"><span class="data-item-main"><b>' + escapeHtml(item.url) + '</b><small>' + formatVisitTime(item.visitedAt) + '</small></span><span class="data-item-arrow">↗</span></button>').join('') + '</div>' : '<div class="empty-feature">История пока пуста. Посещённые сайты появятся здесь.</div>') + '</div>';
-  const bookmarkOptions = '<div class="setting-section"><h3>Ваши закладки</h3><p>Сохранённые страницы доступны между запусками браузера.</p>' + (browserData.bookmarks.length ? '<div class="data-list">' + browserData.bookmarks.map(item => '<div class="data-item"><button class="data-item-open" data-open-url="' + escapeHtml(item.url) + '"><b>' + escapeHtml(item.title) + '</b><small>' + escapeHtml(item.url) + '</small></button><button class="remove-bookmark" data-remove-url="' + escapeHtml(item.url) + '" title="Удалить закладку">×</button></div>').join('') + '</div>' : '<div class="empty-feature">Закладок пока нет. Нажмите ☆ рядом с адресной строкой, чтобы сохранить страницу.</div>') + '</div>';
+  const historyOptions = '<div class="setting-section"><div class="setting-section-head"><div><h3>Недавно посещённые</h3><p>История хранится локально на этом устройстве.</p></div><button class="subtle-btn" id="clear-history">Очистить историю</button></div><input class="library-search" id="history-search" type="search" placeholder="Поиск по адресам и сайтам…" autocomplete="off">' + (browserData.history.length ? '<div class="data-list" id="history-list">' + browserData.history.map(item => '<button class="data-item" data-open-url="' + escapeHtml(item.url) + '" data-history-text="' + escapeHtml(item.url.toLowerCase()) + '"><span class="data-item-main"><b>' + escapeHtml(item.url) + '</b><small>' + formatVisitTime(item.visitedAt) + '</small></span><span class="data-item-arrow">↗</span></button>').join('') + '</div>' : '<div class="empty-feature">История пока пуста. Посещённые сайты появятся здесь.</div>') + '<div class="library-empty" id="history-no-results" hidden>Ничего не найдено.</div></div>';
+  const bookmarkOptions = '<div class="setting-section"><h3>Ваши закладки</h3><p>Сохранённые страницы доступны между запусками браузера.</p><input class="library-search" id="bookmark-search" type="search" placeholder="Поиск по закладкам…" autocomplete="off">' + (browserData.bookmarks.length ? '<div class="data-list" id="bookmark-list">' + browserData.bookmarks.map(item => '<div class="data-item" data-bookmark-text="' + escapeHtml((item.title + ' ' + item.url).toLowerCase()) + '"><button class="data-item-open" data-open-url="' + escapeHtml(item.url) + '"><b>' + escapeHtml(item.title) + '</b><small>' + escapeHtml(item.url) + '</small></button><button class="remove-bookmark" data-remove-url="' + escapeHtml(item.url) + '" title="Удалить закладку">×</button></div>').join('') + '</div>' : '<div class="empty-feature">Закладок пока нет. Нажмите ☆ рядом с адресной строкой, чтобы сохранить страницу.</div>') + '<div class="library-empty" id="bookmark-no-results" hidden>Ничего не найдено.</div></div>';
   const downloadsOptions = '<div class="setting-section"><div class="setting-section-head"><div><h3>Файлы</h3><p>Загрузки обрабатываются WebView2, а список хранится локально.</p></div><div class="library-actions"><button class="subtle-btn" id="open-downloads-folder">Открыть папку</button><button class="subtle-btn" id="clear-downloads">Очистить завершённые и ошибки</button></div></div>' + (downloadsData.items.length ? '<div class="data-list">' + downloadsData.items.slice().reverse().map(item => '<div class="data-item"><span class="data-item-main"><b>' + escapeHtml(fileName(item.path)) + '</b><small>' + escapeHtml(item.url) + '</small></span><span class="download-status">' + (item.status === "completed" ? "Готово" : item.status === "failed" ? "Ошибка" : "Загрузка…") + '</span></div>').join('') + '</div>' : '<div class="empty-feature">Загрузок пока нет. Когда сайт начнёт загрузку файла, он появится здесь.</div>') + '</div>';
   const performanceOptions = `<div class="setting-section"><h3>Производительность</h3><p>Цель проекта — быстрый запуск, плавный интерфейс и умеренное потребление памяти.</p><div class="empty-feature">Управление спящими вкладками, аппаратным ускорением и лимитами фоновых процессов ещё не реализовано. Мы не показываем фиктивные переключатели, которые пока ничего не меняют.</div></div>`;
 
@@ -289,6 +289,30 @@ function renderSettings(tab) {
   content.innerHTML = ({ appearance: themeOptions, search: searchOptions, startup: startupOptions, privacy: privacyOptions, performance: performanceOptions, tabs: tabsOptions, security: securityOptions, shortcuts: shortcutsOptions, history: historyOptions, bookmarks: bookmarkOptions, downloads: downloadsOptions })[tab] || themeOptions;
   void content.offsetWidth;
   content.classList.add("tab-changing");
+  const historySearch = $("#history-search");
+  if (historySearch) historySearch.addEventListener("input", () => {
+    const query = historySearch.value.trim().toLowerCase();
+    let visible = 0;
+    $("#history-list [data-history-text]").forEach(item => {
+      const match = item.dataset.historyText.includes(query);
+      item.hidden = !match;
+      if (match) visible++;
+    });
+    const empty = $("#history-no-results");
+    if (empty) empty.hidden = visible !== 0 || !query;
+  });
+  const bookmarkSearch = $("#bookmark-search");
+  if (bookmarkSearch) bookmarkSearch.addEventListener("input", () => {
+    const query = bookmarkSearch.value.trim().toLowerCase();
+    let visible = 0;
+    $("#bookmark-list [data-bookmark-text]").forEach(item => {
+      const match = item.dataset.bookmarkText.includes(query);
+      item.hidden = !match;
+      if (match) visible++;
+    });
+    const empty = $("#bookmark-no-results");
+    if (empty) empty.hidden = visible !== 0 || !query;
+  });
   const theme = $("#settings-theme");
   if (theme) { theme.value = prefs.theme; theme.addEventListener("change", e => setTheme(e.target.value)); }
   const density = $("#settings-density");
