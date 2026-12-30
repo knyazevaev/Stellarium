@@ -397,6 +397,9 @@ window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
   if (event.key === "Escape" && !$("#tab-search-panel").hidden) { closeTabSearch(); return; }
   if (key === "f11") { event.preventDefault(); sendCommand({ cmd: "toggle-fullscreen" }); return; }
+  if (event.ctrlKey && (key === "+" || key === "=" || key === "add")) { event.preventDefault(); sendCommand({ cmd: "zoom-in" }); return; }
+  if (event.ctrlKey && (key === "-" || key === "_" || key === "subtract")) { event.preventDefault(); sendCommand({ cmd: "zoom-out" }); return; }
+  if (event.ctrlKey && key === "0") { event.preventDefault(); sendCommand({ cmd: "zoom-reset" }); return; }
   if (event.ctrlKey && key === "t") { event.preventDefault(); sendCommand({ cmd: "new-tab" }); }
   else if (event.ctrlKey && key === "w") { event.preventDefault(); sendCommand({ cmd: "close-tab" }); }
   else if (event.ctrlKey && key === "tab") { event.preventDefault(); const direction = event.shiftKey ? -1 : 1; sendCommand({ cmd: "switch-tab", index: (tabsModel.active + direction + tabsModel.count) % tabsModel.count }); }
