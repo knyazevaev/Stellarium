@@ -249,6 +249,8 @@ fn main() {
                                 if let Some(index) = pages.iter().position(|page| page.url().map(|current| current == url).unwrap_or(false)) {
                                     tab_urls[index] = url.to_string();
                                     let _ = session::save(&tab_urls, active_tab);
+                                    let tabs_script = format!("window.__stelariumSetTabs({}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()));
+                                    let _ = ui.evaluate_script(&tabs_script);
                                     if index == active_tab {
                                         let active_url = serde_json::to_string(url).unwrap_or_else(|_| "\"\"".into());
                                         let _ = ui.evaluate_script(&format!("window.__stelariumSetAddress({active_url});"));
