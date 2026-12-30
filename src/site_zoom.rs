@@ -4,8 +4,8 @@ use std::{collections::BTreeMap, fs, io, path::PathBuf};
 use url::Url;
 
 const MAX_SITES: usize = 500;
-const MIN_ZOOM: f64 = 0.5;
-const MAX_ZOOM: f64 = 3.0;
+const MIN_ZOOM: f64 = 0.25;
+const MAX_ZOOM: f64 = 5.0;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
