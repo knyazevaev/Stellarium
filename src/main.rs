@@ -1,5 +1,6 @@
 mod preferences;
 mod browser_data;
+mod session;
 
 use tao::{
     event::{Event, WindowEvent},
@@ -88,15 +89,19 @@ fn main() {
 
     let size = window.inner_size().to_logical::<u32>(window.scale_factor());
 
-    // Until onboarding is complete, the interface occupies the whole window.
-    let page = WebViewBuilder::new()
-        .with_bounds(bounds(0, 0, size.width, size.height))
-        .with_url("about:blank")
-        .build_as_child(&window)
-        .expect("Не удалось создать Chromium WebView");
-
-    let mut pages = vec![page];
-    let mut active_tab = 0usize;
+    // Restore the last browsing session from the local application data directory.
+    let restored = session::load();
+    let mut tab_urls = restored.tabs;
+    let mut pages = Vec::with_capacity(tab_urls.len());
+    for url in &tab_urls {
+        let page = WebViewBuilder::new()
+            .with_bounds(bounds(0, 0, size.width, size.height))
+            .with_url(url)
+            .build_as_child(&window)
+            .expect("Не удалось восстановить вкладку Chromium");
+        pages.push(page);
+    }
+    let mut active_tab = restored.active_tab.min(pages.len().saturating_sub(1));
 
     let ui_proxy = proxy.clone();
     let ui = WebViewBuilder::new()
@@ -129,8 +134,10 @@ fn main() {
                                 .build_as_child(&window)
                             {
                                 pages.push(new_page);
+                                tab_urls.push("https://www.google.com".into());
                                 raise_ui_above_pages(&ui);
                                 active_tab = pages.len() - 1;
+                                let _ = session::save(&tab_urls, active_tab);
                                 apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
                                 let script = format!("window.__stelariumSetTabs({}, {});", pages.len(), active_tab);
                                 let _ = ui.evaluate_script(&script);
@@ -140,6 +147,7 @@ fn main() {
                             if let Some(index) = command["index"].as_u64().map(|value| value as usize) {
                                 if index < pages.len() {
                                     active_tab = index;
+                                    let _ = session::save(&tab_urls, active_tab);
                                     let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                                     apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
                                     let script = format!("window.__stelariumSetTabs({}, {});", pages.len(), active_tab);
@@ -152,8 +160,10 @@ fn main() {
                                 let index = command["index"].as_u64().map(|value| value as usize).unwrap_or(active_tab);
                                 if index < pages.len() {
                                     pages.remove(index);
+                                    tab_urls.remove(index);
                                     if active_tab >= pages.len() { active_tab = pages.len() - 1; }
                                     else if index < active_tab { active_tab -= 1; }
+                                    let _ = session::save(&tab_urls, active_tab);
                                     let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                                     apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
                                     let script = format!("window.__stelariumSetTabs({}, {});", pages.len(), active_tab);
@@ -203,11 +213,15 @@ fn main() {
                                 let value = value.trim();
                                 if value.starts_with("https://") || value.starts_with("http://") {
                                     let _ = pages[active_tab].load_url(value);
+                                    tab_urls[active_tab] = value.to_string();
+                                    let _ = session::save(&tab_urls, active_tab);
                                     let _ = browser_data::record_visit(value);
                                 } else if !value.is_empty() {
                                     let encoded = url_encode(value);
                                     let search_url = format!("https://www.google.com/search?q={encoded}");
                                     let _ = pages[active_tab].load_url(&search_url);
+                                    tab_urls[active_tab] = search_url.clone();
+                                    let _ = session::save(&tab_urls, active_tab);
                                     let _ = browser_data::record_visit(&search_url);
                                 }
                             }
@@ -215,7 +229,7 @@ fn main() {
                         "back" => { let _ = pages[active_tab].evaluate_script("history.back();"); }
                         "forward" => { let _ = pages[active_tab].evaluate_script("history.forward();"); }
                         "reload" => { let _ = pages[active_tab].reload(); }
-                        "home" => { let _ = pages[active_tab].load_url("https://www.google.com"); let _ = browser_data::record_visit("https://www.google.com"); }
+                        "home" => { let _ = pages[active_tab].load_url("https://www.google.com"); tab_urls[active_tab] = "https://www.google.com".into(); let _ = session::save(&tab_urls, active_tab); let _ = browser_data::record_visit("https://www.google.com"); }
                         "expand-ui" => {
                             expanded = true;
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
