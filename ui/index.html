@@ -1,71 +1,101 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>STELARIUM</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>STELARIUM</title>
 </head>
-<body>
-
-<header class="topbar">
-    <div class="brand">✦ STELARIUM</div>
-
-    <div class="tabs">
-        <button class="tab active">Новая вкладка</button>
-        <button class="add-tab" id="add-tab">+</button>
+<body data-theme="dark">
+  <section id="setup" class="screen setup-screen">
+    <div class="setup-shell">
+      <div class="setup-brand"><span class="brand-mark">✦</span><span>STELARIUM</span><span class="version">EARLY ACCESS</span></div>
+      <div class="setup-content">
+        <div class="eyebrow">ВАШЕ ПРОСТРАНСТВО В ИНТЕРНЕТЕ</div>
+        <h1>Интернет. <span>В вашем ритме.</span></h1>
+        <p class="lead">Настройте браузер один раз — остальное STELARIUM подстроит под вас.</p>
+        <div class="setup-grid">
+          <div class="setup-card">
+            <div class="step">01 / ВНЕШНИЙ ВИД</div>
+            <h2>Выберите тему</h2>
+            <div class="theme-options">
+              <button class="theme-choice selected" data-theme-choice="dark"><span class="theme-preview dark-preview"></span><b>Тёмная</b><small>Спокойная и контрастная</small></button>
+              <button class="theme-choice" data-theme-choice="light"><span class="theme-preview light-preview"></span><b>Светлая</b><small>Чистая и минимальная</small></button>
+              <button class="theme-choice" data-theme-choice="system"><span class="theme-preview system-preview"></span><b>Системная</b><small>Как в Windows</small></button>
+            </div>
+            <div class="step step-gap">АКЦЕНТНЫЙ ЦВЕТ</div>
+            <div class="swatches">
+              <button class="swatch active" data-accent="#a78bfa" style="--swatch:#a78bfa" aria-label="Лавандовый"></button>
+              <button class="swatch" data-accent="#78a9ff" style="--swatch:#78a9ff" aria-label="Синий"></button>
+              <button class="swatch" data-accent="#64c9ad" style="--swatch:#64c9ad" aria-label="Мятный"></button>
+              <button class="swatch" data-accent="#f0a36d" style="--swatch:#f0a36d" aria-label="Персиковый"></button>
+              <button class="swatch" data-accent="#e58aaa" style="--swatch:#e58aaa" aria-label="Розовый"></button>
+            </div>
+          </div>
+          <div class="setup-card">
+            <div class="step">02 / ПОИСК</div>
+            <h2>Ваша поисковая система</h2>
+            <p class="muted">Её можно будет изменить в настройках в любой момент.</p>
+            <div class="engine-list">
+              <label class="engine-option"><input type="radio" name="engine" value="duckduckgo"><span class="engine-icon">D</span><span><b>DuckDuckGo</b><small>Приватный поиск</small></span><i></i></label>
+              <label class="engine-option selected"><input type="radio" name="engine" value="google" checked><span class="engine-icon google-icon">G</span><span><b>Google</b><small>Привычный поиск</small></span><i></i></label>
+              <label class="engine-option"><input type="radio" name="engine" value="bing"><span class="engine-icon">B</span><span><b>Bing</b><small>Поиск Microsoft</small></span><i></i></label>
+            </div>
+            <div class="privacy-note"><span>◈</span><p><b>Приватность прежде всего.</b> Мы не собираем статистику и не отправляем историю просмотров. Ваши настройки хранятся локально.</p></div>
+          </div>
+        </div>
+        <div class="setup-footer"><span>Вы сможете изменить всё это позже</span><button id="finish-setup" class="primary-btn">Начать работу <span>→</span></button></div>
+      </div>
     </div>
+  </section>
 
-    <div class="actions">
-        <button id="gemini" title="Gemini">✧</button>
-        <button title="Меню">⋯</button>
-    </div>
-</header>
+  <section id="settings-screen" class="screen settings-screen" hidden>
+    <aside class="settings-sidebar">
+      <div class="settings-brand"><span class="brand-mark">✦</span> STELARIUM</div>
+      <div class="settings-label">ПЕРСОНАЛИЗАЦИЯ</div>
+      <button class="settings-nav active" data-settings-tab="appearance">◐ <span>Внешний вид</span></button>
+      <button class="settings-nav" data-settings-tab="startup">⌂ <span>При запуске</span></button>
+      <button class="settings-nav" data-settings-tab="search">⌕ <span>Поиск</span></button>
+      <div class="settings-label">БРАУЗЕР</div>
+      <button class="settings-nav" data-settings-tab="privacy">◈ <span>Приватность</span></button>
+      <button class="settings-nav" data-settings-tab="performance">ϟ <span>Производительность</span></button>
+      <div class="settings-bottom"><span class="status-dot"></span> Локальные настройки <span class="settings-version">v0.2</span></div>
+    </aside>
+    <main class="settings-main">
+      <header class="settings-header"><div><div class="eyebrow">STELARIUM / НАСТРОЙКИ</div><h1 id="settings-title">Внешний вид</h1></div><button id="close-settings" class="icon-btn" title="Закрыть">×</button></header>
+      <div id="settings-content" class="settings-content"></div>
+    </main>
+  </section>
 
-<nav class="toolbar">
-    <button id="back" title="Назад">←</button>
-    <button id="forward" title="Вперёд">→</button>
-    <button id="reload" title="Обновить">↻</button>
-    <button id="home" title="Домой">⌂</button>
+  <div id="browser-chrome">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">✦</span><span>STELARIUM</span></div>
+      <div class="tabs" id="tabs">
+        <button class="tab active"><span class="tab-favicon">✦</span><span class="tab-title">Новая вкладка</span><span class="tab-close">×</span></button>
+      </div>
+      <button class="add-tab" id="add-tab" title="Новая вкладка">+</button>
+      <div class="top-actions">
+        <button class="icon-btn" id="gemini" title="AI-панель">✧</button>
+        <button class="icon-btn" id="open-settings" title="Настройки">⚙</button>
+      </div>
+    </header>
+    <nav class="toolbar">
+      <button class="nav-btn" id="back" title="Назад">←</button>
+      <button class="nav-btn" id="forward" title="Вперёд">→</button>
+      <button class="nav-btn" id="reload" title="Обновить">↻</button>
+      <button class="nav-btn home-btn" id="home" title="Домой">⌂</button>
+      <form id="address-form" class="address-form">
+        <span class="address-lock">◈</span>
+        <input id="address" placeholder="Поиск или URL-адрес" autocomplete="off" spellcheck="false">
+        <button type="button" class="address-action" title="Добавить в закладки">☆</button>
+      </form>
+      <button class="nav-btn" id="downloads" title="Загрузки">↓</button>
+      <button class="nav-btn" id="menu" title="Меню">···</button>
+    </nav>
+  </div>
 
-    <form id="address-form">
-        <input
-            id="address"
-            placeholder="Введите адрес или поисковый запрос"
-            autocomplete="off"
-            spellcheck="false"
-        >
-        <button type="submit">Перейти</button>
-    </form>
-</nav>
-
-<main class="welcome" id="welcome">
-    <div class="star">✦</div>
-
-    <h1>STELARIUM</h1>
-    <p>Твой простор для интернета.</p>
-
-    <form id="search-form" class="search">
-        <input
-            id="search"
-            placeholder="Поиск в интернете..."
-            autocomplete="off"
-        >
-        <button type="submit">→</button>
-    </form>
-
-    <div class="quick-links">
-        <button data-url="https://www.google.com">Google</button>
-        <button data-url="https://www.youtube.com">YouTube</button>
-        <button data-url="https://www.wikipedia.org">Wikipedia</button>
-    </div>
-
-    <p class="notice">
-        STELARIUM — ранняя версия браузера.
-    </p>
-</main>
-
-<script src="js/app.js"></script>
+  <script>
+    // The Rust host injects the application script after this document.
+  </script>
 </body>
 </html>
