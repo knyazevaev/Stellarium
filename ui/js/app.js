@@ -128,6 +128,7 @@ window.__stelariumSetTabTitle = (id, title) => {
   if (index >= 0) tabsModel.titles[index] = title;
   renderTabSearch();
 };
+window.__stelariumSetTabLoading = (id, loading) => { const tab = $("[data-tab-id]").find(node => Number(node.dataset.tabId) === Number(id)); if (tab) { const icon = tab.querySelector(".tab-favicon"); if (icon) { icon.textContent = loading ? "◌" : "✦"; icon.classList.toggle("loading", loading); } } };
 window.__stelariumSetAddress = (url) => { if ($("#address")) $("#address").value = url || ""; updateBookmarkButton(); };
 $("#tab-search-query").addEventListener("input", renderTabSearch);
 $("#tab-search-panel").addEventListener("click", event => { const result = event.target.closest("[data-tab-search-index]"); if (result) { sendCommand({cmd:"switch-tab",index:Number(result.dataset.tabSearchIndex)}); closeTabSearch(); } });
