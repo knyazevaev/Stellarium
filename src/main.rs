@@ -1,4 +1,5 @@
 mod preferences;
+mod browser_data;
 
 use tao::{
     event::{Event, WindowEvent},
@@ -160,6 +161,31 @@ fn main() {
                                 }
                             }
                         }
+                        "load-browser-data" => {
+                            let data = browser_data::load();
+                            if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyBrowserData({json});")); }
+                        }
+                        "add-history" => {
+                            if let Some(url) = command["url"].as_str() { let _ = browser_data::record_visit(url); }
+                        }
+                        "add-bookmark" => {
+                            if let Some(url) = command["url"].as_str() {
+                                let title = command["title"].as_str().unwrap_or(url);
+                                let _ = browser_data::add_bookmark(url, title);
+                            }
+                            let data = browser_data::load();
+                            if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyBrowserData({json});")); }
+                        }
+                        "remove-bookmark" => {
+                            if let Some(url) = command["url"].as_str() { let _ = browser_data::remove_bookmark(url); }
+                            let data = browser_data::load();
+                            if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyBrowserData({json});")); }
+                        }
+                        "clear-history" => {
+                            let _ = browser_data::clear_history();
+                            let data = browser_data::load();
+                            if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyBrowserData({json});")); }
+                        }
                         "load-preferences" => {
                             let preferences = preferences::load();
                             if let Ok(json) = serde_json::to_string(&preferences) {
@@ -177,16 +203,19 @@ fn main() {
                                 let value = value.trim();
                                 if value.starts_with("https://") || value.starts_with("http://") {
                                     let _ = pages[active_tab].load_url(value);
+                                    let _ = browser_data::record_visit(value);
                                 } else if !value.is_empty() {
                                     let encoded = url_encode(value);
-                                    let _ = pages[active_tab].load_url(&format!("https://www.google.com/search?q={encoded}"));
+                                    let search_url = format!("https://www.google.com/search?q={encoded}");
+                                    let _ = pages[active_tab].load_url(&search_url);
+                                    let _ = browser_data::record_visit(&search_url);
                                 }
                             }
                         }
                         "back" => { let _ = pages[active_tab].evaluate_script("history.back();"); }
                         "forward" => { let _ = pages[active_tab].evaluate_script("history.forward();"); }
                         "reload" => { let _ = pages[active_tab].reload(); }
-                        "home" => { let _ = pages[active_tab].load_url("https://www.google.com"); }
+                        "home" => { let _ = pages[active_tab].load_url("https://www.google.com"); let _ = browser_data::record_visit("https://www.google.com"); }
                         "expand-ui" => {
                             expanded = true;
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
