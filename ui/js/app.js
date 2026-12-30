@@ -123,6 +123,7 @@ $("#finish-setup").addEventListener("click", () => {
   $("#setup").hidden = true;
   $("#browser-chrome").hidden = false;
   sendCommand({ cmd: "compact-ui" });
+  sendCommand({ cmd: "home" });
 });
 $("#open-settings").addEventListener("click", () => openSettings());
 $("#close-settings").addEventListener("click", closeSettings);
@@ -142,6 +143,7 @@ if (prefs.setupDone) {
   $("#setup").hidden = true;
   $("#browser-chrome").hidden = false;
   sendCommand({ cmd: "compact-ui" });
+  sendCommand({ cmd: "home" });
 } else {
   $("#setup").hidden = false;
   $("#browser-chrome").hidden = true;
