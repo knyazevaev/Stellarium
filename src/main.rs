@@ -212,6 +212,8 @@ fn main() {
                             let _ = ui.evaluate_script(&script);
                             let active_url = serde_json::to_string(&tab_urls[active_tab]).unwrap_or_else(|_| "\"\"".into());
                             let _ = ui.evaluate_script(&format!("window.__stelariumSetAddress({active_url});"));
+                            let zoom_percent = (tab_zooms[active_tab] * 100.0).round() as u32;
+                            let _ = ui.evaluate_script(&format!("window.__stelariumSetZoom({zoom_percent});"));
                         }
                         "new-tab" => {
                             if pages.len() < 30 {
@@ -381,6 +383,8 @@ fn main() {
                                     if index == active_tab {
                                         let active_url = serde_json::to_string(url).unwrap_or_else(|_| "\"\"".into());
                                         let _ = ui.evaluate_script(&format!("window.__stelariumSetAddress({active_url});"));
+                                        let zoom_percent = (tab_zooms[index] * 100.0).round() as u32;
+                                        let _ = ui.evaluate_script(&format!("window.__stelariumSetZoom({zoom_percent});"));
                                     }
                                 }
                                 let data = browser_data::load();
