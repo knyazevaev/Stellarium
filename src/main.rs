@@ -53,6 +53,17 @@ fn raise_ui_above_pages(ui: &wry::WebView) {
     }
 }
 
+fn set_page_zoom(page: &wry::WebView, factor: f64) {
+    let factor = factor.clamp(0.5, 3.0);
+    #[cfg(target_os = "windows")]
+    {
+        use wry::WebViewExtWindows;
+        unsafe { let _ = page.controller().SetZoomFactor(factor); }
+    }
+    #[cfg(not(target_os = "windows"))]
+    { let _ = (page, factor); }
+}
+
 fn refresh_window_title(window: &tao::window::Window, _titles: &[String], _urls: &[String], _active_tab: usize) {
     window.set_title("STELARIUM");
 }
@@ -167,6 +178,7 @@ fn main() {
         pages.push(page);
     }
     let mut active_tab = restored.active_tab.min(pages.len().saturating_sub(1));
+    let mut tab_zooms = vec![1.0_f64; pages.len()];
 
     let ui_proxy = proxy.clone();
     let ui = WebViewBuilder::new()
@@ -254,6 +266,7 @@ fn main() {
                                 .build_as_child(&window)
                             {
                                 pages.push(new_page);
+                                tab_zooms.push(1.0);
                                 tab_urls.push(new_url);
                                 tab_ids.push(next_tab_id);
                                 next_tab_id = next_tab_id.saturating_add(1);
@@ -291,6 +304,7 @@ fn main() {
                                 let index = command["index"].as_u64().map(|value| value as usize).unwrap_or(active_tab);
                                 if index < pages.len() {
                                     pages.remove(index);
+                                    tab_zooms.remove(index);
                                     tab_urls.remove(index);
                                     tab_ids.remove(index);
                                     tab_titles.remove(index);
@@ -497,6 +511,19 @@ fn main() {
                         "reload" => { let _ = pages[active_tab].reload(); }
                         "print" => { let _ = pages[active_tab].print(); }
                         "home" => { let previous_url = tab_urls[active_tab].clone(); pinned_tabs::rename_url(&previous_url, "https://duckduckgo.com"); tab_groups::rename_url(&previous_url, "https://duckduckgo.com"); let _ = pages[active_tab].load_url("https://duckduckgo.com"); tab_urls[active_tab] = "https://duckduckgo.com".into(); let _ = session::save(&tab_urls, active_tab); let _ = browser_data::record_visit("https://duckduckgo.com"); }
+                        "zoom-in" | "zoom-out" | "zoom-reset" => {
+                            if active_tab < pages.len() {
+                                let next = match command["cmd"].as_str().unwrap_or("") {
+                                    "zoom-in" => (tab_zooms[active_tab] + 0.1).min(3.0),
+                                    "zoom-out" => (tab_zooms[active_tab] - 0.1).max(0.5),
+                                    _ => 1.0,
+                                };
+                                tab_zooms[active_tab] = next;
+                                set_page_zoom(&pages[active_tab], next);
+                                let percent = (next * 100.0).round() as u32;
+                                let _ = ui.evaluate_script(&format!("window.__stelariumSetZoom({percent});"));
+                            }
+                        }
                         "toggle-fullscreen" => {
                             if window.fullscreen().is_some() {
                                 window.set_fullscreen(None);
