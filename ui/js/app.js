@@ -1,6 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
-const defaults = { theme: "dark", accent: "#a78bfa", engine: "google", setupDone: false, lastSettingsTab: "appearance" };
+const defaults = { theme: "dark", accent: "#a78bfa", engine: "duckduckgo", setupDone: false, lastSettingsTab: "appearance" };
 let prefs = { ...defaults };
 let preferencesLoaded = false;
 function savePreferences() {
@@ -64,12 +64,12 @@ function engineSearchUrl(query) {
   switch (prefs.engine) {
     case "duckduckgo": return "https://duckduckgo.com/?q=" + encoded;
     case "bing": return "https://www.bing.com/search?q=" + encoded;
-    default: return "https://www.google.com/search?q=" + encoded;
+    default: return "https://duckduckgo.com/?q=" + encoded;
   }
 }
 function normalizeAddress(value) {
   const text = value.trim();
-  if (!text) return "https://www.google.com";
+  if (!text) return "https://duckduckgo.com";
   if (/^https?:\/\//i.test(text)) return text;
   if (/^[\w.-]+\.[a-z]{2,}([/:?#].*)?$/i.test(text)) return "https://" + text;
   return engineSearchUrl(text);
