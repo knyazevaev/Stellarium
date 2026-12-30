@@ -35,3 +35,16 @@ pub fn set(url: &str, pinned: bool) -> io::Result<Vec<String>> {
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?)?;
     Ok(urls)
 }
+
+pub fn rename_url(old: &str, new: &str) {
+    if old == new || !(new.starts_with("https://") || new.starts_with("http://")) || new.len() > 4096 { return; }
+    let mut urls = load();
+    if let Some(index) = urls.iter().position(|item| item == old) {
+        urls.remove(index);
+        if !urls.iter().any(|item| item == new) { urls.push(new.to_string()); }
+        if let Some(dirs) = directories::ProjectDirs::from("com", "Stelarium", "STELARIUM") {
+            let _ = fs::create_dir_all(dirs.data_local_dir());
+            if let Ok(bytes) = serde_json::to_vec_pretty(&urls) { let _ = fs::write(dirs.data_local_dir().join("pinned-tabs.json"), bytes); }
+        }
+    }
+}
