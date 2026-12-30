@@ -11,6 +11,7 @@ STELARIUM is a privacy-first Windows browser built with a Rust host (Tao + Wry) 
 - Native tab manager: create, switch and close up to 30 tabs, each with its own WebView surface.
 - Tab titles follow the real document title; the active address and tab strip stay synchronized.
 - Links that request a new window are routed into a new STELARIUM tab instead of opening an unmanaged popup.
+- Top-level navigation is restricted to HTTP/HTTPS and `about:blank`; automatic media playback is disabled by default.
 - Find-in-page panel with Ctrl+F, Enter / Shift+Enter navigation, and Escape to close.
 - Visit history (bounded to 5,000 entries) and bookmarks are stored locally by a dedicated Rust data module.
 - Download started/completed events are handled by Wry/WebView2 and recorded by Rust; the library shows file names, URLs and completion status.
