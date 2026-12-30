@@ -322,7 +322,8 @@ fn main() {
                             if let Some(id) = command["id"].as_u64() { let _ = ui.evaluate_script(&format!("window.__stelariumSetTabLoading({id}, false);")); }
                             if let Some(url) = command["url"].as_str() {
                                 let _ = browser_data::record_visit(url);
-                                if let Some(index) = pages.iter().position(|page| page.url().map(|current| current == url).unwrap_or(false)) {
+                                let tab_index = command["id"].as_u64().and_then(|id| tab_ids.iter().position(|tab_id| *tab_id == id));
+                                if let Some(index) = tab_index {
                                     tab_urls[index] = url.to_string();
                                     let _ = session::save(&tab_urls, active_tab);
                                     let tabs_script = format!("window.__stelariumSetTabs({}, {}, {}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_ids).unwrap_or_else(|_| "[]".into()), serde_json::to_string(&tab_titles).unwrap_or_else(|_| "[]".into()));
