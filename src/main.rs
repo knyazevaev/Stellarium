@@ -102,7 +102,7 @@ fn main() {
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                             if let Ok(new_page) = WebViewBuilder::new()
                                 .with_bounds(bounds(0, TOOLBAR_HEIGHT, current.width, current.height.saturating_sub(TOOLBAR_HEIGHT)))
-                                .with_url("about:blank")
+                                .with_url("https://www.google.com")
                                 .build_as_child(&window)
                             {
                                 pages.push(new_page);
@@ -172,7 +172,7 @@ fn main() {
                         "compact-ui" => {
                             expanded = false;
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
-                            apply_layout(&page, &ui, current.width, current.height, expanded);
+                            apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
                         }
                         _ => {}
                     }
