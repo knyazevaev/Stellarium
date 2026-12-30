@@ -134,10 +134,12 @@ fn main() {
 .with_on_page_load_handler({
                 let page_proxy = proxy.clone();
                 move |event, url| {
-                    if matches!(event, wry::PageLoadEvent::Finished) {
-                        let message = serde_json::json!({"cmd":"page-loaded","url":url}).to_string();
-                        let _ = page_proxy.send_event(BrowserEvent::Command(message));
-                    }
+                    let command = match event {
+                        wry::PageLoadEvent::Started => "page-loading",
+                        wry::PageLoadEvent::Finished => "page-loaded",
+                    };
+                    let message = serde_json::json!({"cmd":command,"url":url,"id":tab_id}).to_string();
+                    let _ = page_proxy.send_event(BrowserEvent::Command(message));
                 }
             })
             .with_document_title_changed_handler({
@@ -219,10 +221,12 @@ fn main() {
 .with_on_page_load_handler({
                                     let page_proxy = proxy.clone();
                                     move |event, url| {
-                                        if matches!(event, wry::PageLoadEvent::Finished) {
-                                            let message = serde_json::json!({"cmd":"page-loaded","url":url}).to_string();
-                                            let _ = page_proxy.send_event(BrowserEvent::Command(message));
-                                        }
+                                        let command = match event {
+                                            wry::PageLoadEvent::Started => "page-loading",
+                                            wry::PageLoadEvent::Finished => "page-loaded",
+                                        };
+                                        let message = serde_json::json!({"cmd":command,"url":url,"id":next_tab_id}).to_string();
+                                        let _ = page_proxy.send_event(BrowserEvent::Command(message));
                                     }
                                 })
                                 .with_document_title_changed_handler({
@@ -301,6 +305,9 @@ fn main() {
                             let data = downloads::load();
                             if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyDownloads({json});")); }
                         }
+                        "page-loading" => {
+                            if let Some(id) = command["id"].as_u64() { let _ = ui.evaluate_script(&format!("window.__stelariumSetTabLoading({id}, true);")); }
+                        }
                         "page-title" => {
                             if let (Some(id), Some(title)) = (command["id"].as_u64(), command["title"].as_str()) {
                                 if let Some(index) = tab_ids.iter().position(|tab_id| *tab_id == id) {
@@ -312,6 +319,7 @@ fn main() {
                             }
                         }
                         "page-loaded" => {
+                            if let Some(id) = command["id"].as_u64() { let _ = ui.evaluate_script(&format!("window.__stelariumSetTabLoading({id}, false);")); }
                             if let Some(url) = command["url"].as_str() {
                                 let _ = browser_data::record_visit(url);
                                 if let Some(index) = pages.iter().position(|page| page.url().map(|current| current == url).unwrap_or(false)) {
