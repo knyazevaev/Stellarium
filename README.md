@@ -15,6 +15,7 @@ STELARIUM is a privacy-first Windows browser built with a Rust host (Tao + Wry) 
 - Find-in-page panel with Ctrl+F, Enter / Shift+Enter navigation, and Escape to close.
 - Visit history (bounded to 5,000 entries) and bookmarks are stored locally by a dedicated Rust data module.
 - Download started/completed events are handled by Wry/WebView2 and recorded by Rust; the library shows file names, URLs and completion status.
+- All normal tabs share one persistent WebView2 profile for cookies, cache and site storage; the browser chrome runs in a separate WebView.
 - The last set of up to 50 tabs and the active tab are restored from a local Rust-managed session file.
 - Keyboard shortcuts: Ctrl+T, Ctrl+W, Ctrl+L, Ctrl+R, Ctrl+H, Ctrl+D, Ctrl+F, Alt+Left and Alt+Right.
 - History can be cleared; bookmarks can be opened and removed from the library screen.
