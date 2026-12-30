@@ -1,6 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
-const defaults = { theme: "dark", accent: "#a78bfa", engine: "duckduckgo", setupDone: false, lastSettingsTab: "appearance" };
+const defaults = { theme: "dark", accent: "#a78bfa", engine: "duckduckgo", setupDone: false, lastSettingsTab: "appearance", density: "comfortable", animations: true };
 let prefs = { ...defaults };
 let preferencesLoaded = false;
 function savePreferences() {
@@ -44,6 +44,8 @@ function applyPreferences() {
     ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
     : prefs.theme;
   document.body.dataset.theme = resolved;
+  document.body.dataset.density = prefs.density === "compact" ? "compact" : "comfortable";
+  document.body.dataset.motion = prefs.animations === false ? "off" : "on";
   document.documentElement.style.setProperty("--accent", prefs.accent);
   $$("[data-theme-choice]").forEach(button => button.classList.toggle("selected", button.dataset.themeChoice === prefs.theme));
   $$("[data-accent]").forEach(button => button.classList.toggle("active", button.dataset.accent === prefs.accent));
@@ -264,7 +266,7 @@ function renderSettings(tab) {
   applyPreferences();
   const titles = { appearance: "Внешний вид", startup: "При запуске", search: "Поиск", privacy: "Приватность", performance: "Производительность", history: "История", bookmarks: "Закладки", downloads: "Загрузки" };
   $("#settings-title").textContent = titles[tab] || "Настройки";
-  const themeOptions = `<div class="setting-section"><h3>Тема оформления</h3><p>Выберите оформление интерфейса STELARIUM.</p><div class="setting-row"><div><div class="setting-row-title">Цветовая схема</div><div class="setting-row-desc">Можно использовать системную тему Windows</div></div><select id="settings-theme" class="setting-select"><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="system">Системная</option></select></div><div class="setting-row"><div><div class="setting-row-title">Акцентный цвет</div><div class="setting-row-desc">Цвет активных элементов и выделения</div></div><div class="setting-colors">${["#a78bfa","#78a9ff","#64c9ad","#f0a36d","#e58aaa"].map(c=>`<button class="setting-color ${prefs.accent===c?"active":""}" data-setting-accent="${c}" style="--swatch:${c}" aria-label="Цвет ${c}"></button>`).join("")}</div></div></div><div class="setting-section"><h3>Интерфейс</h3><p>Настройки плотности и поведения элементов управления.</p><div class="empty-feature">Дополнительные параметры компактности, размеров вкладок и расположения панелей добавляются по мере развития браузера.</div></div>`;
+  const themeOptions = `<div class="setting-section"><h3>Тема оформления</h3><p>Выберите оформление интерфейса STELARIUM.</p><div class="setting-row"><div><div class="setting-row-title">Цветовая схема</div><div class="setting-row-desc">Можно использовать системную тему Windows</div></div><select id="settings-theme" class="setting-select"><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="system">Системная</option></select></div><div class="setting-row"><div><div class="setting-row-title">Акцентный цвет</div><div class="setting-row-desc">Цвет активных элементов и выделения</div></div><div class="setting-colors">${["#a78bfa","#78a9ff","#64c9ad","#f0a36d","#e58aaa"].map(c=>`<button class="setting-color ${prefs.accent===c?"active":""}" data-setting-accent="${c}" style="--swatch:${c}" aria-label="Цвет ${c}"></button>`).join("")}</div></div></div><div class="setting-section"><h3>Интерфейс</h3><p>Настройки плотности и поведения элементов управления.</p><div class="setting-row"><div><div class="setting-row-title">Плотность интерфейса</div><div class="setting-row-desc">Высота вкладок и расстояние между элементами</div></div><select id="settings-density" class="setting-select"><option value="comfortable">Комфортная</option><option value="compact">Компактная</option></select></div><div class="setting-row"><div><div class="setting-row-title">Анимации интерфейса</div><div class="setting-row-desc">Плавное открытие настроек и переключение разделов</div></div><button id="settings-animations" class="setting-toggle ${prefs.animations !== false ? "on" : ""}" role="switch" aria-checked="${prefs.animations !== false}" aria-label="Анимации интерфейса"></button></div></div>`;
   const searchOptions = `<div class="setting-section"><h3>Поисковая система</h3><p>Выберите сервис для запросов из адресной строки.</p><div class="setting-row"><div><div class="setting-row-title">Поиск по умолчанию</div><div class="setting-row-desc">Изменение применяется сразу</div></div><select id="settings-engine" class="setting-select"><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option></select></div></div>`;
   const startupOptions = `<div class="setting-section"><h3>Запуск браузера</h3><p>Поведение при открытии STELARIUM.</p><div class="empty-feature">Последние вкладки и активная вкладка автоматически восстанавливаются при следующем запуске. Сессия хранится локально на этом устройстве. Закреплённые вкладки и рабочие пространства будут добавлены отдельно.</div></div>`;
   const privacyOptions = `<div class="setting-section"><h3>Приватность и данные</h3><p>Принципы работы STELARIUM.</p><div class="setting-row"><div><div class="setting-row-title">Телеметрия</div><div class="setting-row-desc">Сбор статистики использования отключён.</div></div><span class="status-dot"></span></div><div class="setting-row"><div><div class="setting-row-title">Отправка отчётов об ошибках</div><div class="setting-row-desc">Отчёты автоматически никуда не отправляются.</div></div><span class="status-dot"></span></div><div class="empty-feature">Запросы сайтов на доступ к камере, микрофону, геолокации и другим разрешениям сейчас автоматически отклоняются. Это безопасное поведение по умолчанию; управление разрешениями для отдельных сайтов появится позже. Менеджер паролей ещё не подключён — не сохраняйте важные пароли в этой ранней сборке.</div></div>`;
@@ -279,6 +281,10 @@ function renderSettings(tab) {
   content.classList.add("tab-changing");
   const theme = $("#settings-theme");
   if (theme) { theme.value = prefs.theme; theme.addEventListener("change", e => setTheme(e.target.value)); }
+  const density = $("#settings-density");
+  if (density) { density.value = prefs.density || "comfortable"; density.addEventListener("change", e => { prefs.density = e.target.value; savePreferences(); applyPreferences(); }); }
+  const animations = $("#settings-animations");
+  if (animations) animations.addEventListener("click", () => { prefs.animations = prefs.animations === false; savePreferences(); applyPreferences(); renderSettings("appearance"); });
   const engine = $("#settings-engine");
   if (engine) { engine.value = prefs.engine; engine.addEventListener("change", e => { prefs.engine = e.target.value; savePreferences(); toast("Поисковая система обновлена."); }); }
   $$("[data-setting-accent]").forEach(button => button.addEventListener("click", () => { setAccent(button.dataset.settingAccent); renderSettings("appearance"); }));
