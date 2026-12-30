@@ -5,6 +5,7 @@ mod downloads;
 mod pinned_tabs;
 mod tab_groups;
 mod tracking_params;
+mod adblock;
 
 use tao::{
     event::{Event, WindowEvent},
