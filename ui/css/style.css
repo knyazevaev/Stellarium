@@ -132,3 +132,11 @@ body[data-theme="light"] .setup-card{box-shadow:0 12px 35px rgba(30,35,50,.05)}
 .tab-search-empty{padding:14px 8px;color:var(--muted);font-size:10px;text-align:center}
 .address-action.bookmarked{color:var(--accent);background:var(--accent-soft)}
 .tab-favicon.loading{animation:tab-loading .8s linear infinite;color:var(--accent)}@keyframes tab-loading{to{transform:rotate(360deg)}}
+
+.tab.pinned{width:48px;min-width:48px;max-width:48px;justify-content:center;gap:0;padding:0 7px;border-color:color-mix(in srgb,var(--accent) 25%,var(--line));background:var(--accent-soft)}
+.tab.pinned .tab-title{display:none}
+.tab.pinned .tab-close{display:none}
+.tab.pinned .tab-favicon{font-size:12px;color:var(--accent)}
+.tab-context-menu{position:fixed;z-index:1000;min-width:180px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow)}
+.tab-context-menu button{display:block;width:100%;padding:9px 11px;border:0;border-radius:7px;background:transparent;color:var(--text);text-align:left;font-size:11px}
+.tab-context-menu button:hover{background:var(--accent-soft);color:var(--accent)}
