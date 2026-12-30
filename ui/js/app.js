@@ -79,13 +79,16 @@ function navigate(value) {
   $("#address").value = url;
   sendCommand({ cmd: "navigate", url });
 }
-function renderTabs(count, active) {
+function renderTabs(count, active, urls = []) {
   const tabs = $("#tabs");
-  tabs.innerHTML = Array.from({ length: count }, (_, index) =>
-    `<button class="tab ${index === active ? "active" : ""}" data-tab-index="${index}" title="Вкладка ${index + 1}"><span class="tab-favicon">✦</span><span class="tab-title">${index === active ? "Активная вкладка" : "Вкладка " + (index + 1)}</span><span class="tab-close" data-close-index="${index}" title="Закрыть вкладку">×</span></button>`
-  ).join("");
+  tabs.innerHTML = Array.from({ length: count }, (_, index) => {
+    let label = "Новая вкладка";
+    try { label = new URL(urls[index]).hostname || label; } catch {}
+    return `<button class="tab ${index === active ? "active" : ""}" data-tab-index="${index}" title="${escapeHtml(label)}"><span class="tab-favicon">✦</span><span class="tab-title">${escapeHtml(label)}</span><span class="tab-close" data-close-index="${index}" title="Закрыть вкладку">×</span></button>`;
+  }).join("");
 }
 window.__stelariumSetTabs = renderTabs;
+window.__stelariumSetAddress = (url) => { if ($("#address")) $("#address").value = url || ""; };
 $("#tabs").addEventListener("click", event => {
   const close = event.target.closest("[data-close-index]");
   if (close) {
@@ -191,4 +194,16 @@ $(".address-action").addEventListener("click", () => {
   if (!/^https?:\/\//i.test(url)) { toast("Сначала откройте страницу, которую хотите сохранить."); return; }
   sendCommand({ cmd: "add-bookmark", url, title: url });
   toast("Страница добавлена в закладки.");
+});
+
+window.addEventListener("keydown", event => {
+  const key = event.key.toLowerCase();
+  if (event.ctrlKey && key === "t") { event.preventDefault(); sendCommand({ cmd: "new-tab" }); }
+  else if (event.ctrlKey && key === "w") { event.preventDefault(); sendCommand({ cmd: "close-tab" }); }
+  else if (event.ctrlKey && key === "l") { event.preventDefault(); $("#address").focus(); $("#address").select(); }
+  else if (event.ctrlKey && key === "r") { event.preventDefault(); sendCommand({ cmd: "reload" }); }
+  else if (event.ctrlKey && key === "h") { event.preventDefault(); openSettings("history"); }
+  else if (event.ctrlKey && key === "d") { event.preventDefault(); $(".address-action").click(); }
+  else if (event.altKey && key === "arrowleft") { event.preventDefault(); sendCommand({ cmd: "back" }); }
+  else if (event.altKey && key === "arrowright") { event.preventDefault(); sendCommand({ cmd: "forward" }); }
 });
