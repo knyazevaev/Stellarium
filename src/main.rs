@@ -52,13 +52,8 @@ fn raise_ui_above_pages(ui: &wry::WebView) {
     }
 }
 
-fn refresh_window_title(window: &tao::window::Window, titles: &[String], urls: &[String], active_tab: usize) {
-    let label = titles.get(active_tab)
-        .filter(|title| !title.trim().is_empty())
-        .or_else(|| urls.get(active_tab))
-        .map(String::as_str)
-        .unwrap_or("Новая вкладка");
-    window.set_title(&format!("{label} — STELARIUM"));
+fn refresh_window_title(window: &tao::window::Window, _titles: &[String], _urls: &[String], _active_tab: usize) {
+    window.set_title("STELARIUM");
 }
 
 fn apply_layout(
@@ -202,7 +197,7 @@ fn main() {
                             if pages.len() < 30 {
                             let new_url = command["url"].as_str()
                                 .filter(|url| url.starts_with("https://") || url.starts_with("http://") || *url == "about:blank")
-                                .unwrap_or("https://www.google.com")
+                                .unwrap_or("https://duckduckgo.com")
                                 .to_string();
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                             if let Ok(new_page) = WebViewBuilder::new_with_web_context(&mut browser_context)
@@ -474,7 +469,7 @@ fn main() {
                                     let _ = browser_data::record_visit(value);
                                 } else if !value.is_empty() {
                                     let encoded = url_encode(value);
-                                    let search_url = format!("https://www.google.com/search?q={encoded}");
+                                    let search_url = format!("https://duckduckgo.com/?q={encoded}");
                                     let _ = pages[active_tab].load_url(&search_url);
                                     tab_urls[active_tab] = search_url.clone();
                                     let _ = session::save(&tab_urls, active_tab);
@@ -498,7 +493,7 @@ fn main() {
                         "forward" => { let _ = pages[active_tab].evaluate_script("history.forward();"); }
                         "reload" => { let _ = pages[active_tab].reload(); }
                         "print" => { let _ = pages[active_tab].print(); }
-                        "home" => { let previous_url = tab_urls[active_tab].clone(); pinned_tabs::rename_url(&previous_url, "https://www.google.com"); tab_groups::rename_url(&previous_url, "https://www.google.com"); let _ = pages[active_tab].load_url("https://www.google.com"); tab_urls[active_tab] = "https://www.google.com".into(); let _ = session::save(&tab_urls, active_tab); let _ = browser_data::record_visit("https://www.google.com"); }
+                        "home" => { let previous_url = tab_urls[active_tab].clone(); pinned_tabs::rename_url(&previous_url, "https://duckduckgo.com"); tab_groups::rename_url(&previous_url, "https://duckduckgo.com"); let _ = pages[active_tab].load_url("https://duckduckgo.com"); tab_urls[active_tab] = "https://duckduckgo.com".into(); let _ = session::save(&tab_urls, active_tab); let _ = browser_data::record_visit("https://duckduckgo.com"); }
                         "expand-ui" => {
                             expanded = true;
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
