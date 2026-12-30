@@ -1,6 +1,6 @@
 [package]
 name = "stelarium"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "A privacy-first Windows browser built with Rust and Chromium WebView2"
 
