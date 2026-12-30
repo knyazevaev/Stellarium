@@ -16,3 +16,33 @@ pub fn clean(input: &str) -> String {
     if !kept.is_empty() { url.query_pairs_mut().extend_pairs(kept); }
     url.to_string()
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::clean;
+
+    #[test]
+    fn removes_common_tracking_parameters() {
+        let input = "https://example.com/page?utm_source=newsletter&gclid=abc&keep=1#section";
+        assert_eq!(clean(input), "https://example.com/page?keep=1#section");
+    }
+
+    #[test]
+    fn matching_is_case_insensitive() {
+        let input = "https://example.com/?UTM_campaign=spring&FBCLID=xyz&item=book";
+        assert_eq!(clean(input), "https://example.com/?item=book");
+    }
+
+    #[test]
+    fn preserves_non_tracking_query_parameters() {
+        let input = "https://example.com/search?q=rust&page=2";
+        assert_eq!(clean(input), input);
+    }
+
+    #[test]
+    fn leaves_invalid_urls_unchanged() {
+        let input = "not a valid absolute URL";
+        assert_eq!(clean(input), input);
+    }
+}
