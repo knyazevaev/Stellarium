@@ -80,15 +80,17 @@ function navigate(value) {
   sendCommand({ cmd: "navigate", url });
 }
 let tabsModel = { count: 0, active: 0, urls: [], ids: [], titles: [] };
+let pinnedTabUrls = [];
 function renderTabs(count, active, urls = [], ids = [], titles = []) {
   tabsModel = { count, active, urls, ids, titles };
   const tabs = $("#tabs");
-  tabs.innerHTML = Array.from({ length: count }, (_, index) => {
+  const order = Array.from({ length: count }, (_, index) => index).sort((a, b) => Number(pinnedTabUrls.includes(urls[b])) - Number(pinnedTabUrls.includes(urls[a])) || a - b);
+  tabs.innerHTML = order.map(index => {
     let label = "Новая вкладка";
     try { label = new URL(urls[index]).hostname || label; } catch {}
     label = titles[index] || label;
     const id = ids[index] ?? index;
-    return `<button class="tab ${index === active ? "active" : ""}" data-tab-index="${index}" data-tab-id="${id}" title="${escapeHtml(label)}"><span class="tab-favicon">✦</span><span class="tab-title">${escapeHtml(label)}</span><span class="tab-close" data-close-index="${index}" title="Закрыть вкладку">×</span></button>`;
+    return `<button class="tab ${index === active ? "active" : ""} ${pinnedTabUrls.includes(urls[index]) ? "pinned" : ""}" data-tab-index="${index}" data-tab-id="${id}" title="${escapeHtml(label)}"><span class="tab-favicon">${pinnedTabUrls.includes(urls[index]) ? "◆" : "✦"}</span><span class="tab-title">${escapeHtml(label)}</span><span class="tab-close" data-close-index="${index}" title="Закрыть вкладку">×</span></button>`;
   }).join("");
   renderTabSearch();
 }
@@ -116,6 +118,10 @@ function closeTabSearch() {
   $("#tab-search-panel").hidden = true;
   $("#tab-search-query").value = "";
 }
+window.__stelariumApplyPinnedTabs = (urls) => {
+  pinnedTabUrls = Array.isArray(urls) ? urls : [];
+  renderTabs(tabsModel.count, tabsModel.active, tabsModel.urls, tabsModel.ids, tabsModel.titles);
+};
 window.__stelariumSetTabs = renderTabs;
 window.__stelariumSetTabTitle = (id, title) => {
   const tab = $$("[data-tab-id]").find(node => Number(node.dataset.tabId) === Number(id));
@@ -143,6 +149,39 @@ $("#tabs").addEventListener("click", event => {
   const tab = event.target.closest("[data-tab-index]");
   if (tab) sendCommand({ cmd: "switch-tab", index: Number(tab.dataset.tabIndex) });
 });
+
+let tabContextMenu = null;
+function closeTabContextMenu() { if (tabContextMenu) tabContextMenu.remove(); tabContextMenu = null; }
+$("#tabs").addEventListener("contextmenu", event => {
+  const tab = event.target.closest("[data-tab-index]");
+  if (!tab) return;
+  event.preventDefault();
+  closeTabContextMenu();
+  const index = Number(tab.dataset.tabIndex);
+  const url = tabsModel.urls[index];
+  if (!url || !/^https?:\\/\\//i.test(url)) return;
+  const isPinned = pinnedTabUrls.includes(url);
+  const menu = document.createElement("div");
+  menu.className = "tab-context-menu";
+  const action = document.createElement("button");
+  action.textContent = isPinned ? "Открепить вкладку" : "Закрепить вкладку";
+  action.addEventListener("click", () => {
+    sendCommand({ cmd: "set-pinned-tab", url, pinned: !isPinned });
+    closeTabContextMenu();
+  });
+  const close = document.createElement("button");
+  close.textContent = "Закрыть вкладку";
+  close.addEventListener("click", () => { sendCommand({ cmd: "close-tab", index }); closeTabContextMenu(); });
+  menu.append(action, close);
+  document.body.appendChild(menu);
+  const rect = menu.getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(event.clientX, window.innerWidth - rect.width - 8)) + "px";
+  menu.style.top = Math.max(8, Math.min(event.clientY, window.innerHeight - rect.height - 8)) + "px";
+  tabContextMenu = menu;
+});
+document.addEventListener("pointerdown", event => { if (tabContextMenu && !tabContextMenu.contains(event.target)) closeTabContextMenu(); });
+window.addEventListener("keydown", event => { if (event.key === "Escape") closeTabContextMenu(); });
+sendCommand({ cmd: "load-pinned-tabs" });
 
 let browserData = { history: [], bookmarks: [] };
 let downloadsData = { items: [] };
