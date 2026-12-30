@@ -2,6 +2,7 @@ mod preferences;
 mod browser_data;
 mod session;
 mod downloads;
+mod pinned_tabs;
 
 use tao::{
     event::{Event, WindowEvent},
@@ -387,6 +388,22 @@ fn main() {
                             let _ = browser_data::clear_history();
                             let data = browser_data::load();
                             if let Ok(json) = serde_json::to_string(&data) { let _ = ui.evaluate_script(&format!("window.__stelariumApplyBrowserData({json});")); }
+                        }
+                        "set-pinned-tab" => {
+                            if let Some(url) = command["url"].as_str() {
+                                let pinned = command["pinned"].as_bool().unwrap_or(false);
+                                if let Ok(urls) = pinned_tabs::set(url, pinned) {
+                                    if let Ok(json) = serde_json::to_string(&urls) {
+                                        let _ = ui.evaluate_script(&format!("window.__stelariumApplyPinnedTabs({json});"));
+                                    }
+                                }
+                            }
+                        }
+                        "load-pinned-tabs" => {
+                            let urls = pinned_tabs::load();
+                            if let Ok(json) = serde_json::to_string(&urls) {
+                                let _ = ui.evaluate_script(&format!("window.__stelariumApplyPinnedTabs({json});"));
+                            }
                         }
                         "load-preferences" => {
                             let preferences = preferences::load();
