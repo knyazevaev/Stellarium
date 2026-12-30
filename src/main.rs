@@ -26,24 +26,25 @@ fn bounds(x: u32, y: u32, width: u32, height: u32) -> Rect {
 }
 
 fn apply_layout(
-    page: &wry::WebView,
+    pages: &[wry::WebView],
+    active_tab: usize,
     ui: &wry::WebView,
     width: u32,
     height: u32,
     expanded: bool,
 ) {
-    if expanded {
-        let _ = page.set_bounds(bounds(0, 0, width, height));
-        let _ = ui.set_bounds(bounds(0, 0, width, height));
-    } else {
-        let _ = page.set_bounds(bounds(
-            0,
-            TOOLBAR_HEIGHT,
-            width,
-            height.saturating_sub(TOOLBAR_HEIGHT),
-        ));
-        let _ = ui.set_bounds(bounds(0, 0, width, TOOLBAR_HEIGHT));
+    for (index, page) in pages.iter().enumerate() {
+        let page_bounds = if index != active_tab {
+            bounds(0, 0, 0, 0)
+        } else if expanded {
+            bounds(0, 0, width, height)
+        } else {
+            bounds(0, TOOLBAR_HEIGHT, width, height.saturating_sub(TOOLBAR_HEIGHT))
+        };
+        let _ = page.set_bounds(page_bounds);
     }
+    let ui_bounds = if expanded { bounds(0, 0, width, height) } else { bounds(0, 0, width, TOOLBAR_HEIGHT) };
+    let _ = ui.set_bounds(ui_bounds);
 }
 
 fn main() {
@@ -71,6 +72,9 @@ fn main() {
         .build_as_child(&window)
         .expect("Не удалось создать Chromium WebView");
 
+    let mut pages = vec![page];
+    let mut active_tab = 0usize;
+
     let ui_proxy = proxy.clone();
     let ui = WebViewBuilder::new()
         .with_bounds(bounds(0, 0, size.width, size.height))
@@ -90,6 +94,49 @@ fn main() {
             Event::UserEvent(BrowserEvent::Command(message)) => {
                 if let Ok(command) = serde_json::from_str::<serde_json::Value>(&message) {
                     match command["cmd"].as_str().unwrap_or("") {
+                        "sync-tabs" => {
+                            let script = format!("window.__stelariumSetTabs({}, {});", pages.len(), active_tab);
+                            let _ = ui.evaluate_script(&script);
+                        }
+                        "new-tab" => {
+                            let current = window.inner_size().to_logical::<u32>(window.scale_factor());
+                            if let Ok(new_page) = WebViewBuilder::new()
+                                .with_bounds(bounds(0, TOOLBAR_HEIGHT, current.width, current.height.saturating_sub(TOOLBAR_HEIGHT)))
+                                .with_url("about:blank")
+                                .build_as_child(&window)
+                            {
+                                pages.push(new_page);
+                                active_tab = pages.len() - 1;
+                                apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
+                                let script = format!("window.__stelariumSetTabs({}, {});", pages.len(), active_tab);
+                                let _ = ui.evaluate_script(&script);
+                            }
+                        }
+                        "switch-tab" => {
+                            if let Some(index) = command["index"].as_u64().map(|value| value as usize) {
+                                if index < pages.len() {
+                                    active_tab = index;
+                                    let current = window.inner_size().to_logical::<u32>(window.scale_factor());
+                                    apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
+                                    let script = format!("window.__stelariumSetTabs({}, {});", pages.len(), active_tab);
+                                    let _ = ui.evaluate_script(&script);
+                                }
+                            }
+                        }
+                        "close-tab" => {
+                            if pages.len() > 1 {
+                                let index = command["index"].as_u64().map(|value| value as usize).unwrap_or(active_tab);
+                                if index < pages.len() {
+                                    pages.remove(index);
+                                    if active_tab >= pages.len() { active_tab = pages.len() - 1; }
+                                    else if index < active_tab { active_tab -= 1; }
+                                    let current = window.inner_size().to_logical::<u32>(window.scale_factor());
+                                    apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
+                                    let script = format!("window.__stelariumSetTabs({}, {});", pages.len(), active_tab);
+                                    let _ = ui.evaluate_script(&script);
+                                }
+                            }
+                        }
                         "load-preferences" => {
                             let preferences = preferences::load();
                             if let Ok(json) = serde_json::to_string(&preferences) {
@@ -106,21 +153,21 @@ fn main() {
                             if let Some(value) = command["url"].as_str() {
                                 let value = value.trim();
                                 if value.starts_with("https://") || value.starts_with("http://") {
-                                    let _ = page.load_url(value);
+                                    let _ = pages[active_tab].load_url(value);
                                 } else if !value.is_empty() {
                                     let encoded = url_encode(value);
-                                    let _ = page.load_url(&format!("https://www.google.com/search?q={encoded}"));
+                                    let _ = pages[active_tab].load_url(&format!("https://www.google.com/search?q={encoded}"));
                                 }
                             }
                         }
-                        "back" => { let _ = page.evaluate_script("history.back();"); }
-                        "forward" => { let _ = page.evaluate_script("history.forward();"); }
-                        "reload" => { let _ = page.reload(); }
-                        "home" => { let _ = page.load_url("https://www.google.com"); }
+                        "back" => { let _ = pages[active_tab].evaluate_script("history.back();"); }
+                        "forward" => { let _ = pages[active_tab].evaluate_script("history.forward();"); }
+                        "reload" => { let _ = pages[active_tab].reload(); }
+                        "home" => { let _ = pages[active_tab].load_url("https://www.google.com"); }
                         "expand-ui" => {
                             expanded = true;
                             let current = window.inner_size().to_logical::<u32>(window.scale_factor());
-                            apply_layout(&page, &ui, current.width, current.height, expanded);
+                            apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
                         }
                         "compact-ui" => {
                             expanded = false;
@@ -133,7 +180,7 @@ fn main() {
             }
             Event::WindowEvent { event: WindowEvent::Resized(new_size), .. } => {
                 let logical = new_size.to_logical::<u32>(window.scale_factor());
-                apply_layout(&page, &ui, logical.width, logical.height, expanded);
+                apply_layout(&pages, active_tab, &ui, logical.width, logical.height, expanded);
             }
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 *control_flow = ControlFlow::Exit;
