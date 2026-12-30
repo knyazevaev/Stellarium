@@ -1,109 +1,152 @@
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+const STORAGE_KEY = "stelarium.preferences.v1";
+const defaults = { theme: "dark", accent: "#a78bfa", engine: "google", setupDone: false };
+let prefs = loadPreferences();
 
-const address = document.getElementById("address");
-const search = document.getElementById("search");
-const welcome = document.getElementById("welcome");
-
+function loadPreferences() {
+  try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") }; }
+  catch { return { ...defaults }; }
+}
+function savePreferences() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); }
+  catch { toast("Не удалось сохранить настройки в профиле браузера."); }
+}
 function sendCommand(command) {
-    if (window.ipc && window.ipc.postMessage) {
-        window.ipc.postMessage(JSON.stringify(command));
-    } else {
-        console.error("STELARIUM IPC is unavailable");
-    }
+  if (window.ipc && typeof window.ipc.postMessage === "function") {
+    window.ipc.postMessage(JSON.stringify(command));
+  }
 }
-
+function toast(message) {
+  let node = $("#toast");
+  if (!node) {
+    node = document.createElement("div");
+    node.id = "toast";
+    node.style.cssText = "position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99;padding:11px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface-3);color:var(--text);box-shadow:var(--shadow);font-size:11px";
+    document.body.appendChild(node);
+  }
+  node.textContent = message;
+  node.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { node.hidden = true; }, 2400);
+}
+function applyPreferences() {
+  const resolved = prefs.theme === "system"
+    ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+    : prefs.theme;
+  document.body.dataset.theme = resolved;
+  document.documentElement.style.setProperty("--accent", prefs.accent);
+  $$("[data-theme-choice]").forEach(button => button.classList.toggle("selected", button.dataset.themeChoice === prefs.theme));
+  $$("[data-accent]").forEach(button => button.classList.toggle("active", button.dataset.accent === prefs.accent));
+  $$("[data-settings-tab]").forEach(button => button.classList.toggle("active", button.dataset.settingsTab === (prefs.lastSettingsTab || "appearance")));
+}
+function setTheme(theme) {
+  prefs.theme = theme;
+  savePreferences();
+  applyPreferences();
+}
+function setAccent(accent) {
+  prefs.accent = accent;
+  savePreferences();
+  applyPreferences();
+}
+function engineSearchUrl(query) {
+  const encoded = encodeURIComponent(query);
+  switch (prefs.engine) {
+    case "duckduckgo": return "https://duckduckgo.com/?q=" + encoded;
+    case "bing": return "https://www.bing.com/search?q=" + encoded;
+    default: return "https://www.google.com/search?q=" + encoded;
+  }
+}
 function normalizeAddress(value) {
-    const text = value.trim();
-
-    if (!text) {
-        return "https://www.google.com";
-    }
-
-    if (/^https?:\/\//i.test(text)) {
-        return text;
-    }
-
-    if (/^[\w.-]+\.[a-z]{2,}([/:?#].*)?$/i.test(text)) {
-        return "https://" + text;
-    }
-
-    return "https://www.google.com/search?q=" +
-        encodeURIComponent(text);
+  const text = value.trim();
+  if (!text) return "https://www.google.com";
+  if (/^https?:\/\//i.test(text)) return text;
+  if (/^[\w.-]+\.[a-z]{2,}([/:?#].*)?$/i.test(text)) return "https://" + text;
+  return engineSearchUrl(text);
 }
-
 function navigate(value) {
-    const url = normalizeAddress(value);
-
-    address.value = url;
-    welcome.hidden = true;
-
-    sendCommand({
-        cmd: "navigate",
-        url: url
-    });
+  const url = normalizeAddress(value);
+  $("#address").value = url;
+  sendCommand({ cmd: "navigate", url });
+}
+function openSettings(tab = "appearance") {
+  $("#browser-chrome").hidden = true;
+  $("#setup").hidden = true;
+  $("#settings-screen").hidden = false;
+  sendCommand({ cmd: "expand-ui" });
+  renderSettings(tab);
+}
+function closeSettings() {
+  $("#settings-screen").hidden = true;
+  $("#browser-chrome").hidden = false;
+  sendCommand({ cmd: "compact-ui" });
+}
+function renderSettings(tab) {
+  prefs.lastSettingsTab = tab;
+  savePreferences();
+  applyPreferences();
+  const titles = { appearance: "Внешний вид", startup: "При запуске", search: "Поиск", privacy: "Приватность", performance: "Производительность" };
+  $("#settings-title").textContent = titles[tab] || "Настройки";
+  const themeOptions = `<div class="setting-section"><h3>Тема оформления</h3><p>Выберите оформление интерфейса STELARIUM.</p><div class="setting-row"><div><div class="setting-row-title">Цветовая схема</div><div class="setting-row-desc">Можно использовать системную тему Windows</div></div><select id="settings-theme" class="setting-select"><option value="dark">Тёмная</option><option value="light">Светлая</option><option value="system">Системная</option></select></div><div class="setting-row"><div><div class="setting-row-title">Акцентный цвет</div><div class="setting-row-desc">Цвет активных элементов и выделения</div></div><div class="setting-colors">${["#a78bfa","#78a9ff","#64c9ad","#f0a36d","#e58aaa"].map(c=>`<button class="setting-color ${prefs.accent===c?"active":""}" data-setting-accent="${c}" style="--swatch:${c}" aria-label="Цвет ${c}"></button>`).join("")}</div></div></div><div class="setting-section"><h3>Интерфейс</h3><p>Настройки плотности и поведения элементов управления.</p><div class="empty-feature">Дополнительные параметры компактности, размеров вкладок и расположения панелей добавляются по мере развития браузера.</div></div>`;
+  const searchOptions = `<div class="setting-section"><h3>Поисковая система</h3><p>Выберите сервис для запросов из адресной строки.</p><div class="setting-row"><div><div class="setting-row-title">Поиск по умолчанию</div><div class="setting-row-desc">Изменение применяется сразу</div></div><select id="settings-engine" class="setting-select"><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option></select></div></div>`;
+  const startupOptions = `<div class="setting-section"><h3>Запуск браузера</h3><p>Поведение при открытии STELARIUM.</p><div class="empty-feature">Восстановление сессии, закреплённые вкладки и несколько рабочих пространств появятся в следующих этапах. Сейчас браузер открывает стартовую страницу.</div></div>`;
+  const privacyOptions = `<div class="setting-section"><h3>Приватность и данные</h3><p>Принципы работы STELARIUM.</p><div class="setting-row"><div><div class="setting-row-title">Телеметрия</div><div class="setting-row-desc">Сбор статистики использования отключён.</div></div><span class="status-dot"></span></div><div class="setting-row"><div><div class="setting-row-title">Отправка отчётов об ошибках</div><div class="setting-row-desc">Отчёты автоматически никуда не отправляются.</div></div><span class="status-dot"></span></div><div class="empty-feature">Менеджер паролей и управление разрешениями сайтов ещё не подключены. Не сохраняйте важные пароли в этой ранней сборке.</div></div>`;
+  const performanceOptions = `<div class="setting-section"><h3>Производительность</h3><p>Цель проекта — быстрый запуск, плавный интерфейс и умеренное потребление памяти.</p><div class="empty-feature">Управление спящими вкладками, аппаратным ускорением и лимитами фоновых процессов ещё не реализовано. Мы не показываем фиктивные переключатели, которые пока ничего не меняют.</div></div>`;
+  $("#settings-content").innerHTML = ({ appearance: themeOptions, search: searchOptions, startup: startupOptions, privacy: privacyOptions, performance: performanceOptions })[tab] || themeOptions;
+  const theme = $("#settings-theme");
+  if (theme) { theme.value = prefs.theme; theme.addEventListener("change", e => setTheme(e.target.value)); }
+  const engine = $("#settings-engine");
+  if (engine) { engine.value = prefs.engine; engine.addEventListener("change", e => { prefs.engine = e.target.value; savePreferences(); toast("Поисковая система обновлена."); }); }
+  $$("[data-setting-accent]").forEach(button => button.addEventListener("click", () => { setAccent(button.dataset.settingAccent); renderSettings("appearance"); }));
 }
 
-document
-    .getElementById("address-form")
-    .addEventListener("submit", function(event) {
-        event.preventDefault();
-        navigate(address.value);
-    });
+$$("[data-theme-choice]").forEach(button => button.addEventListener("click", () => setTheme(button.dataset.themeChoice)));
+$$("[data-accent]").forEach(button => button.addEventListener("click", () => setAccent(button.dataset.accent)));
+$$('input[name="engine"]').forEach(input => input.addEventListener("change", () => {
+  prefs.engine = input.value;
+  $$(".engine-option").forEach(option => option.classList.toggle("selected", option.contains(input)));
+}));
+$$(".engine-option").forEach(option => option.addEventListener("click", () => {
+  const input = option.querySelector("input");
+  input.checked = true;
+  prefs.engine = input.value;
+  $$(".engine-option").forEach(item => item.classList.toggle("selected", item === option));
+}));
 
-document
-    .getElementById("search-form")
-    .addEventListener("submit", function(event) {
-        event.preventDefault();
-        navigate(search.value);
-    });
+$("#finish-setup").addEventListener("click", () => {
+  const selected = $('input[name="engine"]:checked');
+  if (selected) prefs.engine = selected.value;
+  prefs.setupDone = true;
+  savePreferences();
+  applyPreferences();
+  $("#setup").hidden = true;
+  $("#browser-chrome").hidden = false;
+  sendCommand({ cmd: "compact-ui" });
+});
+$("#open-settings").addEventListener("click", () => openSettings());
+$("#close-settings").addEventListener("click", closeSettings);
+$$("[data-settings-tab]").forEach(button => button.addEventListener("click", () => renderSettings(button.dataset.settingsTab)));
+$("#address-form").addEventListener("submit", event => { event.preventDefault(); navigate($("#address").value); });
+$("#back").addEventListener("click", () => sendCommand({ cmd: "back" }));
+$("#forward").addEventListener("click", () => sendCommand({ cmd: "forward" }));
+$("#reload").addEventListener("click", () => sendCommand({ cmd: "reload" }));
+$("#home").addEventListener("click", () => { $("#address").value = ""; sendCommand({ cmd: "home" }); });
+$("#add-tab").addEventListener("click", () => { $("#address").value = ""; sendCommand({ cmd: "home" }); toast("Менеджер вкладок будет добавлен следующим этапом."); });
+$("#gemini").addEventListener("click", () => toast("AI-панель пока не подключена."));
+$("#downloads").addEventListener("click", () => toast("Менеджер загрузок пока не подключён."));
+$("#menu").addEventListener("click", () => openSettings());
 
-document
-    .getElementById("back")
-    .addEventListener("click", function() {
-        sendCommand({ cmd: "back" });
-    });
-
-document
-    .getElementById("forward")
-    .addEventListener("click", function() {
-        sendCommand({ cmd: "forward" });
-    });
-
-document
-    .getElementById("reload")
-    .addEventListener("click", function() {
-        sendCommand({ cmd: "reload" });
-    });
-
-document
-    .getElementById("home")
-    .addEventListener("click", function() {
-        sendCommand({ cmd: "home" });
-
-        welcome.hidden = false;
-        address.value = "";
-        search.value = "";
-    });
-
-document
-    .querySelectorAll("[data-url]")
-    .forEach(function(button) {
-        button.addEventListener("click", function() {
-            navigate(button.dataset.url);
-        });
-    });
-
-document
-    .getElementById("add-tab")
-    .addEventListener("click", function() {
-        sendCommand({ cmd: "home" });
-
-        welcome.hidden = false;
-        address.value = "";
-        search.value = "";
-    });
-
-document
-    .getElementById("gemini")
-    .addEventListener("click", function() {
-        alert("Gemini будет добавлен отдельным модулем.");
-    });
+applyPreferences();
+if (prefs.setupDone) {
+  $("#setup").hidden = true;
+  $("#browser-chrome").hidden = false;
+  sendCommand({ cmd: "compact-ui" });
+} else {
+  $("#setup").hidden = false;
+  $("#browser-chrome").hidden = true;
+  sendCommand({ cmd: "expand-ui" });
+}
+window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => {
+  if (prefs.theme === "system") applyPreferences();
+});
