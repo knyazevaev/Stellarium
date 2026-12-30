@@ -7,7 +7,7 @@ function savePreferences() {
   sendCommand({ cmd: "save-preferences", preferences: prefs });
 }
 window.__stelariumApplyPreferences = (nativePreferences) => {
-  prefs = { ...defaults, ...nativePreferences, setupDone: !!nativePreferences.setup_done, lastSettingsTab: nativePreferences.last_settings_tab || "appearance" };
+  prefs = { ...defaults, ...nativePreferences, setupDone: !!nativePreferences.setupDone, lastSettingsTab: nativePreferences.lastSettingsTab || "appearance" };
   preferencesLoaded = true;
   applyPreferences();
   if (prefs.setupDone) {
