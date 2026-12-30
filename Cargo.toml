@@ -1,13 +1,16 @@
 [package]
 name = "stelarium"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
+description = "A privacy-first Windows browser built with Rust and Chromium WebView2"
 
 [[bin]]
 name = "Stelarium"
 path = "src/main.rs"
 
 [dependencies]
-tao = "0.30"
-wry = "0.50"
+tao = "0.37"
+wry = "0.57"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+directories = "6"
