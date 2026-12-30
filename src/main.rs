@@ -223,8 +223,10 @@ fn main() {
                                     let _ = session::save(&tab_urls, active_tab);
                                     let current = window.inner_size().to_logical::<u32>(window.scale_factor());
                                     apply_layout(&pages, active_tab, &ui, current.width, current.height, expanded);
-                                    let script = format!("window.__stelariumSetTabs({}, {});", pages.len(), active_tab);
+                                    let script = format!("window.__stelariumSetTabs({}, {}, {});", pages.len(), active_tab, serde_json::to_string(&tab_urls).unwrap_or_else(|_| "[]".into()));
                                     let _ = ui.evaluate_script(&script);
+                                    let active_url = serde_json::to_string(&tab_urls[active_tab]).unwrap_or_else(|_| "\"\"".into());
+                                    let _ = ui.evaluate_script(&format!("window.__stelariumSetAddress({active_url});"));
                                 }
                             }
                         }
@@ -327,6 +329,18 @@ fn main() {
                                     let _ = browser_data::record_visit(&search_url);
                                 }
                             }
+                        }
+                        "find-in-page" => {
+                            let query = command["query"].as_str().unwrap_or("");
+                            let direction = command["direction"].as_str().unwrap_or("next");
+                            let script = if direction == "clear" {
+                                "window.getSelection()?.removeAllRanges();".to_string()
+                            } else {
+                                let query_json = serde_json::to_string(query).unwrap_or_else(|_| "\"\"".into());
+                                let backwards = if direction == "previous" { "true" } else { "false" };
+                                format!("window.find({query_json}, false, {backwards}, true, false, true, false);")
+                            };
+                            let _ = pages[active_tab].evaluate_script(&script);
                         }
                         "back" => { let _ = pages[active_tab].evaluate_script("history.back();"); }
                         "forward" => { let _ = pages[active_tab].evaluate_script("history.forward();"); }
