@@ -309,3 +309,10 @@ body[data-motion="off"] *,body[data-motion="off"] *:before,body[data-motion="off
 .settings-nav{position:relative}
 .settings-nav.active:before{content:"";position:absolute;left:-17px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
 @media(max-width:650px){.shortcut-row{font-size:10px}.shortcut-row kbd{font-size:9px}}
+
+/* Searchable browser library */
+.library-search{width:100%;height:39px;margin:0 0 15px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);font:inherit;font-size:11px;outline:none;transition:border-color .18s,box-shadow .18s}
+.library-search:focus{border-color:color-mix(in srgb,var(--accent) 65%,var(--line));box-shadow:0 0 0 3px var(--accent-soft)}
+.library-search::placeholder{color:var(--muted)}
+.library-empty{padding:16px;text-align:center;color:var(--muted);font-size:11px}
+.data-item[hidden]{display:none!important}
