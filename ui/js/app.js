@@ -107,6 +107,9 @@ function formatVisitTime(timestamp) { return new Date(timestamp * 1000).toLocale
 window.__stelariumApplyBrowserData = (data) => { browserData = data || { history: [], bookmarks: [] }; if (!$("#settings-screen").hidden && ["history", "bookmarks"].includes(prefs.lastSettingsTab)) renderSettings(prefs.lastSettingsTab); };
 window.__stelariumApplyDownloads = (data) => { downloadsData = data || { items: [] }; if (!$("#settings-screen").hidden && prefs.lastSettingsTab === "downloads") renderSettings("downloads"); };
 function fileName(path) { return String(path || "").split(/[\\/]/).pop() || "Файл"; }
+function openFind() { $("#find-bar").hidden = false; $("#find-query").focus(); $("#find-query").select(); }
+function closeFind() { $("#find-bar").hidden = true; $("#find-query").value = ""; $("#find-status").textContent = ""; sendCommand({ cmd: "find-in-page", query: "", direction: "clear" }); }
+function findInPage(direction = "next") { const query = $("#find-query").value; $("#find-status").textContent = query ? "Поиск" : ""; sendCommand({ cmd: "find-in-page", query, direction }); }
 function openSettings(tab = "appearance") {
   $("#browser-chrome").hidden = true;
   $("#setup").hidden = true;
@@ -177,6 +180,11 @@ $("#add-tab").addEventListener("click", () => { $("#address").value = ""; sendCo
 $("#gemini").addEventListener("click", () => toast("AI-панель пока не подключена."));
 $("#downloads").addEventListener("click", () => { openSettings("downloads"); sendCommand({ cmd: "load-downloads" }); });
 $("#menu").addEventListener("click", () => openSettings("history"));
+$("#find-query").addEventListener("input", () => findInPage("next"));
+$("#find-query").addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); findInPage(event.shiftKey ? "previous" : "next"); } else if (event.key === "Escape") closeFind(); });
+$("#find-next").addEventListener("click", () => findInPage("next"));
+$("#find-prev").addEventListener("click", () => findInPage("previous"));
+$("#find-close").addEventListener("click", closeFind);
 
 applyPreferences();
 sendCommand({ cmd: "sync-tabs" });
@@ -209,6 +217,7 @@ window.addEventListener("keydown", event => {
   else if (event.ctrlKey && key === "l") { event.preventDefault(); $("#address").focus(); $("#address").select(); }
   else if (event.ctrlKey && key === "r") { event.preventDefault(); sendCommand({ cmd: "reload" }); }
   else if (event.ctrlKey && key === "h") { event.preventDefault(); openSettings("history"); }
+  else if (event.ctrlKey && key === "f") { event.preventDefault(); openFind(); }
   else if (event.ctrlKey && key === "d") { event.preventDefault(); $(".address-action").click(); }
   else if (event.altKey && key === "arrowleft") { event.preventDefault(); sendCommand({ cmd: "back" }); }
   else if (event.altKey && key === "arrowright") { event.preventDefault(); sendCommand({ cmd: "forward" }); }
