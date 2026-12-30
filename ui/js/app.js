@@ -79,15 +79,18 @@ function navigate(value) {
   $("#address").value = url;
   sendCommand({ cmd: "navigate", url });
 }
-function renderTabs(count, active, urls = []) {
+function renderTabs(count, active, urls = [], ids = [], titles = []) {
   const tabs = $("#tabs");
   tabs.innerHTML = Array.from({ length: count }, (_, index) => {
     let label = "Новая вкладка";
     try { label = new URL(urls[index]).hostname || label; } catch {}
-    return `<button class="tab ${index === active ? "active" : ""}" data-tab-index="${index}" title="${escapeHtml(label)}"><span class="tab-favicon">✦</span><span class="tab-title">${escapeHtml(label)}</span><span class="tab-close" data-close-index="${index}" title="Закрыть вкладку">×</span></button>`;
+    label = titles[index] || label;
+    const id = ids[index] ?? index;
+    return `<button class="tab ${index === active ? "active" : ""}" data-tab-index="${index}" data-tab-id="${id}" title="${escapeHtml(label)}"><span class="tab-favicon">✦</span><span class="tab-title">${escapeHtml(label)}</span><span class="tab-close" data-close-index="${index}" title="Закрыть вкладку">×</span></button>`;
   }).join("");
 }
 window.__stelariumSetTabs = renderTabs;
+window.__stelariumSetTabTitle = (id, title) => { const tab = $("[data-tab-id]").find(node => Number(node.dataset.tabId) === Number(id)); if (tab) { const label = tab.querySelector(".tab-title"); if (label) label.textContent = title || "Новая вкладка"; tab.title = title || "Новая вкладка"; } };
 window.__stelariumSetAddress = (url) => { if ($("#address")) $("#address").value = url || ""; };
 $("#tabs").addEventListener("click", event => {
   const close = event.target.closest("[data-close-index]");
