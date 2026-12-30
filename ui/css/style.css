@@ -130,3 +130,4 @@ body[data-theme="light"] .setup-card{box-shadow:0 12px 35px rgba(30,35,50,.05)}
 .tab-search-result b{font-size:11px;font-weight:600}
 .tab-search-result small{color:var(--muted);font-size:9px}
 .tab-search-empty{padding:14px 8px;color:var(--muted);font-size:10px;text-align:center}
+.address-action.bookmarked{color:var(--accent);background:var(--accent-soft)}
